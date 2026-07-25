@@ -28,3 +28,12 @@ class Feedback(Base):
     rating = Column(Enum("up", "down"), nullable=False)
     comment = Column(Text)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class QuestionnaireHistory(Base):
+    __tablename__ = "questionnaire_history"
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(String(64), nullable=False)
+    field_name = Column(String(150), nullable=False)
+    old_value = Column(Text)
+    new_value = Column(Text, nullable=False)
+    changed_at = Column(DateTime(timezone=True), server_default=func.now())

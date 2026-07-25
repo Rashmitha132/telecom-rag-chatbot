@@ -65,11 +65,14 @@ def ask_lm_studio(prompt):
     response = requests.post(
         LM_STUDIO_URL,
         json={
+            "model": "llama-3.2-3b-instruct",
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0.3,
         },
         timeout=120,
     )
+    if not response.ok:
+        print(f"\n[LM Studio error {response.status_code}]: {response.text}\n")
     response.raise_for_status()
     return response.json()["choices"][0]["message"]["content"]
 

@@ -18,8 +18,11 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
 from database import get_db
-from models import ChatHistory, UsageAnalytics, Feedback
+from models import ChatHistory, UsageAnalytics, Feedback, QuestionnaireHistory
 from rag_chat import load_retriever, build_prompt, ask_lm_studio
+from questionnaire import QUESTIONNAIRE_FIELDS, FIELD_NAMES
+from generate_report import generate as generate_report
+from fastapi.responses import FileResponse
 
 app = FastAPI()
 
@@ -118,3 +121,61 @@ def feedback(request: FeedbackRequest, db: Session = Depends(get_db)):
     db.refresh(entry)
 
     return {"status": "saved", "feedback_id": entry.id}
+
+
+# ---------------------------------------------------------------------------
+# QUESTIONNAIRE
+# ---------------------------------------------------------------------------
+
+@app.get("/questionnaire")
+def get_questionnaire():
+    return {"fields": QUESTIONNAIRE_FIELDS}
+
+
+class QuestionnaireSubmission(BaseModel):
+    session_id: str
+    answers: dict[str, str]
+
+
+@app.post("/questionnaire/submit")
+def submit_questionnaire(request: QuestionnaireSubmission, db: Session = Depends(get_db)):
+    saved_fields = []
+    for field_name, new_value in request.answers.items():
+        if field_name not in FIELD_NAMES:
+            continue
+
+        previous = (
+            db.query(QuestionnaireHistory)
+            .filter(
+                QuestionnaireHistory.session_id == request.session_id,
+                QuestionnaireHistory.field_name == field_name,
+            )
+            .order_by(QuestionnaireHistory.changed_at.desc())
+            .first()
+        )
+        old_value = previous.new_value if previous else None
+
+        db.add(QuestionnaireHistory(
+            session_id=request.session_id,
+            field_name=field_name,
+            old_value=old_value,
+            new_value=new_value,
+        ))
+        saved_fields.append(field_name)
+
+    db.commit()
+    return {"status": "saved", "fields_saved": saved_fields}
+
+
+# ---------------------------------------------------------------------------
+# EXCEL REPORT
+# ---------------------------------------------------------------------------
+
+@app.get("/report/generate")
+def generate_excel_report():
+    output_path = generate_report()
+    return FileResponse(
+        path=output_path,
+        filename="customer_report.xlsx",
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
