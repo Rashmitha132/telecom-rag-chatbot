@@ -172,10 +172,16 @@ def submit_questionnaire(request: QuestionnaireSubmission, db: Session = Depends
 # ---------------------------------------------------------------------------
 
 @app.get("/report/generate")
-def generate_excel_report():
-    output_path = generate_report()
+def generate_excel_report(session_id: str):
+    """
+    Fills a copy of the LDD_University_Connect.xlsx template with this
+    session's latest questionnaire answers and returns it as a download.
+    Requires a session_id query param, e.g.:
+        GET /report/generate?session_id=abc-123
+    """
+    output_path = generate_report(session_id)
     return FileResponse(
         path=output_path,
-        filename="customer_report.xlsx",
+        filename=f"LDD_{session_id}.xlsx",
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )

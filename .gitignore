@@ -16,3 +16,5 @@ venv/
 Thumbs.db
 
 chroma_db/
+
+rag_pipeline/reports/
