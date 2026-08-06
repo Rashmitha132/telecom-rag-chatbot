@@ -6,18 +6,27 @@ Design notes:
 - The template represents ONE site's Logical Design Data document, so this
   generates one filled COPY of the template per session_id — it never
   edits TEMPLATE_PATH in place.
-- Only cells listed in CELL_MAP are written. Every other cell, style,
-  merge, column width, etc. from the original template is left untouched.
+- Only cells listed in CELL_MAP are written, plus cells computed at
+  generation time for the dynamic (count-driven) sections below. Every
+  other cell, style, merge, column width, etc. from the original template
+  is left untouched.
 - Password fields (Project admin Password; Access Details portal/CLI
   password columns) are intentionally NOT collected or written anywhere —
   those cells are left blank in the output for the team to fill in
   manually/securely, since plaintext infra passwords shouldn't sit in the
   chatbot's MySQL history table.
-- Three sheets are intentionally left completely untouched because the
-  template doesn't define a fixed, fillable row structure for them:
-  "Resources" (POD table has headers only, no row structure), "Supported
-  UE's" (no table at all, just a note), and "Sheet1" (a hardware rack
-  layout diagram, not a data-entry form). These need manual completion.
+- DYNAMIC SECTIONS: Subnets, IP Assignments, Access Logins, Subscribers,
+  and Resources/PODs are all count-driven — the chatbot asks "how many?"
+  first (a control answer, never itself written to a cell), then only
+  that many rows get mapped to cells. The first four have a hard cap
+  matching the template's fixed row/column structure (see each
+  *_cell_map function); PODs has no cap since the Resources sheet body
+  is blank in the template.
+- "Sheet1" (rack/cabling) has 5 fixed devices, not count-driven.
+  U-Position is asked once per device and written to BOTH column A and C
+  (confirmed duplicate in the template, not two separate fields).
+- "Supported UE's" gets one free-text field (supported_ue_models) plus
+  an auto-written header ("Supported UE Models") at A1.
 """
 
 import os
@@ -25,7 +34,10 @@ from datetime import date
 
 from database import SessionLocal
 from models import QuestionnaireHistory
-from questionnaire import FIELD_NAMES
+from questionnaire import (
+    FIELD_NAMES,
+    SUBNET_MAX, IPASSIGN_MAX, ACCESS_MAX, SUBSCRIBER_MAX,
+)
 
 TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), "documents", "LDD_University_Connect.xlsx")
 DEFAULT_OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "reports")
@@ -36,8 +48,17 @@ ACCESS_SHEET = "Access Details"
 SUB_SHEET = "Subscriber Details"
 POWER_SHEET = "Power Requirements"
 VERSION_SHEET = "Version History"
+SHEET1_SHEET = "Sheet1"
+RESOURCES_SHEET = "Resources"
+UE_SHEET = "Supported UE's"
 
 # field_name -> (sheet_name, cell_ref)
+# cell_ref is normally a single string like "C6". For fields that must be
+# written to two cells (e.g. the duplicated U-Position column in Sheet1),
+# cell_ref is a list, e.g. ["A5", "C5"] — see the write loop in generate().
+# NOTE: Subnets, IP Assignments, Access Logins, Subscribers, and PODs are
+# NOT in this static dict anymore — they're computed per-session by the
+# *_cell_map() functions below, based on how many the customer said they have.
 CELL_MAP = {
     # Logical Design Data - General
     "ldd_version_build": (LDD_SHEET, "C6"),
@@ -70,67 +91,100 @@ CELL_MAP = {
     "prereq_storage": (LDD_SHEET, "C36"),
     "prereq_node_timezone": (LDD_SHEET, "C37"),
 
-    # Networks and VLANs - Subnet Allocation (rows 7-8; D7/D8 mask already prefilled, leave alone)
-    "net_1_network": (NET_SHEET, "B7"),
-    "net_1_vlan_id": (NET_SHEET, "C7"),
-    "net_1_gateway": (NET_SHEET, "F7"),
-    "net_1_routed_pe": (NET_SHEET, "G7"),
-    "net_2_network": (NET_SHEET, "B8"),
-    "net_2_vlan_id": (NET_SHEET, "C8"),
-    "net_2_gateway": (NET_SHEET, "F8"),
-    "net_2_routed_pe": (NET_SHEET, "G8"),
-
-    # Networks and VLANs - IP Assignments (rows 12-14)
-    "ipassign_1_host": (NET_SHEET, "B12"), "ipassign_1_interface": (NET_SHEET, "C12"),
-    "ipassign_1_ip": (NET_SHEET, "D12"), "ipassign_1_mask": (NET_SHEET, "E12"),
-    "ipassign_1_gateway": (NET_SHEET, "F12"), "ipassign_1_fqdn": (NET_SHEET, "G12"),
-    "ipassign_1_remark": (NET_SHEET, "H12"),
-    "ipassign_2_host": (NET_SHEET, "B13"), "ipassign_2_interface": (NET_SHEET, "C13"),
-    "ipassign_2_ip": (NET_SHEET, "D13"), "ipassign_2_mask": (NET_SHEET, "E13"),
-    "ipassign_2_gateway": (NET_SHEET, "F13"), "ipassign_2_fqdn": (NET_SHEET, "G13"),
-    "ipassign_2_remark": (NET_SHEET, "H13"),
-    "ipassign_3_host": (NET_SHEET, "B14"), "ipassign_3_interface": (NET_SHEET, "C14"),
-    "ipassign_3_ip": (NET_SHEET, "D14"), "ipassign_3_mask": (NET_SHEET, "E14"),
-    "ipassign_3_gateway": (NET_SHEET, "F14"), "ipassign_3_fqdn": (NET_SHEET, "G14"),
-    "ipassign_3_remark": (NET_SHEET, "H14"),
-
     # Networks and VLANs - Network Services
     "svc_dns_primary": (NET_SHEET, "C21"),
     "svc_dns_secondary": (NET_SHEET, "C22"),
     "svc_ntp1": (NET_SHEET, "C23"),
     "svc_ntp2": (NET_SHEET, "C24"),
 
-    # Access Details (rows 8-12; G/I password columns intentionally not mapped)
-    "access_1_login": (ACCESS_SHEET, "C8"), "access_1_site": (ACCESS_SHEET, "D8"),
-    "access_1_url": (ACCESS_SHEET, "E8"), "access_1_portal_account": (ACCESS_SHEET, "F8"),
-    "access_1_cli_account": (ACCESS_SHEET, "H8"),
-    "access_2_login": (ACCESS_SHEET, "C9"), "access_2_site": (ACCESS_SHEET, "D9"),
-    "access_2_url": (ACCESS_SHEET, "E9"), "access_2_portal_account": (ACCESS_SHEET, "F9"),
-    "access_2_cli_account": (ACCESS_SHEET, "H9"),
-    "access_3_login": (ACCESS_SHEET, "C10"), "access_3_site": (ACCESS_SHEET, "D10"),
-    "access_3_url": (ACCESS_SHEET, "E10"), "access_3_portal_account": (ACCESS_SHEET, "F10"),
-    "access_3_cli_account": (ACCESS_SHEET, "H10"),
-    "access_4_login": (ACCESS_SHEET, "C11"), "access_4_site": (ACCESS_SHEET, "D11"),
-    "access_4_url": (ACCESS_SHEET, "E11"), "access_4_portal_account": (ACCESS_SHEET, "F11"),
-    "access_4_cli_account": (ACCESS_SHEET, "H11"),
-    "access_5_login": (ACCESS_SHEET, "C12"), "access_5_site": (ACCESS_SHEET, "D12"),
-    "access_5_url": (ACCESS_SHEET, "E12"), "access_5_portal_account": (ACCESS_SHEET, "F12"),
-    "access_5_cli_account": (ACCESS_SHEET, "H12"),
-
     # Power Requirements (Actual Spec column C, rows 4-5)
     "power_1_spec": (POWER_SHEET, "C4"),
     "power_2_spec": (POWER_SHEET, "C5"),
+
+    # Rack and Cabling Details (Sheet1) — U-Position dual-written to A & C
+    "rack_leafswitch1_uposition": (SHEET1_SHEET, ["A5", "C5"]),
+    "rack_leafswitch1_interface": (SHEET1_SHEET, "D7"),
+    "rack_leafswitch1_nic": (SHEET1_SHEET, "D8"),
+    "rack_controller1_uposition": (SHEET1_SHEET, ["A9", "C9"]),
+    "rack_controller1_port": (SHEET1_SHEET, "D9"),
+    "rack_controller2_uposition": (SHEET1_SHEET, ["A10", "C10"]),
+    "rack_controller2_port": (SHEET1_SHEET, "D10"),
+    "rack_controller3_uposition": (SHEET1_SHEET, ["A11", "C11"]),
+    "rack_controller3_port": (SHEET1_SHEET, "D11"),
+    "rack_compute1_uposition": (SHEET1_SHEET, ["A12", "C12"]),
+    "rack_compute1_port": (SHEET1_SHEET, "D12"),
+
+    # Supported UE's — A1 header written automatically in generate(), not
+    # driven by an answer. A2 is the actual customer-provided value.
+    "supported_ue_models": (UE_SHEET, "A2"),
 }
 
-# Subscriber Details: columns C,D,E,F = Subscriber1..4, rows 7-13 = the 7 params
-_SUB_ROWS = {
-    "msisdn": 7, "imsi": 8, "imei": 9, "serial_number": 10,
-    "ue_model": 11, "android_version": 12, "voicemail_number": 13,
-}
-_SUB_COLS = {1: "C", 2: "D", 3: "E", 4: "F"}
-for _n, _col in _SUB_COLS.items():
-    for _param, _row in _SUB_ROWS.items():
-        CELL_MAP[f"sub{_n}_{_param}"] = (SUB_SHEET, f"{_col}{_row}")
+
+def subnet_cell_map(i: int) -> dict:
+    """Networks and VLANs - Subnet Allocation, row i (1-based). Rows 7-8 in
+    the template; D (mask) is prefilled per-row and never written by us.
+    Clamped to SUBNET_MAX by the caller (see merge step in generate())."""
+    row = 6 + i  # 1 -> 7, 2 -> 8
+    return {
+        f"net_{i}_network": (NET_SHEET, f"B{row}"),
+        f"net_{i}_vlan_id": (NET_SHEET, f"C{row}"),
+        f"net_{i}_gateway": (NET_SHEET, f"F{row}"),
+        f"net_{i}_routed_pe": (NET_SHEET, f"G{row}"),
+    }
+
+
+def ipassign_cell_map(i: int) -> dict:
+    """Networks and VLANs - IP Assignments, row i (1-based). Rows 12-14."""
+    row = 11 + i  # 1 -> 12, 2 -> 13, 3 -> 14
+    return {
+        f"ipassign_{i}_host": (NET_SHEET, f"B{row}"),
+        f"ipassign_{i}_interface": (NET_SHEET, f"C{row}"),
+        f"ipassign_{i}_ip": (NET_SHEET, f"D{row}"),
+        f"ipassign_{i}_mask": (NET_SHEET, f"E{row}"),
+        f"ipassign_{i}_gateway": (NET_SHEET, f"F{row}"),
+        f"ipassign_{i}_fqdn": (NET_SHEET, f"G{row}"),
+        f"ipassign_{i}_remark": (NET_SHEET, f"H{row}"),
+    }
+
+
+def access_cell_map(i: int) -> dict:
+    """Access Details, login row i (1-based). Rows 8-12. G/I password
+    columns are intentionally never mapped."""
+    row = 7 + i  # 1 -> 8, ..., 5 -> 12
+    return {
+        f"access_{i}_login": (ACCESS_SHEET, f"C{row}"),
+        f"access_{i}_site": (ACCESS_SHEET, f"D{row}"),
+        f"access_{i}_url": (ACCESS_SHEET, f"E{row}"),
+        f"access_{i}_portal_account": (ACCESS_SHEET, f"F{row}"),
+        f"access_{i}_cli_account": (ACCESS_SHEET, f"H{row}"),
+    }
+
+
+def subscriber_cell_map(n: int) -> dict:
+    """Subscriber Details, subscriber column n (1-based -> C,D,E,F). Rows
+    7-13 = the 7 parameters."""
+    cols = {1: "C", 2: "D", 3: "E", 4: "F"}
+    col = cols[n]
+    rows = {
+        "msisdn": 7, "imsi": 8, "imei": 9, "serial_number": 10,
+        "ue_model": 11, "android_version": 12, "voicemail_number": 13,
+    }
+    return {f"sub{n}_{param}": (SUB_SHEET, f"{col}{row}") for param, row in rows.items()}
+
+
+def pod_cell_map(pod_index: int) -> dict:
+    """Cell refs for POD row `pod_index` (1-based) in the Resources sheet.
+    Header spans rows 3-4 (merged category headers + 'Required?' label),
+    so POD data starts row 5: POD 1 -> row 5, POD 2 -> row 6, etc. No cap —
+    the sheet body is blank in the template."""
+    row = 4 + pod_index
+    return {
+        f"pod_{pod_index}_required": (RESOURCES_SHEET, f"A{row}"),
+        f"pod_{pod_index}_name": (RESOURCES_SHEET, f"D{row}"),
+        f"pod_{pod_index}_cpu_vcpu": (RESOURCES_SHEET, f"I{row}"),
+        f"pod_{pod_index}_memory_mi": (RESOURCES_SHEET, f"K{row}"),
+        f"pod_{pod_index}_storage_gi": (RESOURCES_SHEET, f"M{row}"),
+    }
 
 
 def fetch_latest_answers(session_id: str) -> dict:
@@ -170,6 +224,41 @@ def _append_version_history_row(ws, answers: dict):
     ws.cell(row=row, column=5, value=answers.get("version_summary", ""))  # Summary of changes
 
 
+# Control fields that drive dynamic sections. Never written to a cell.
+_CONTROL_FIELDS = {
+    "subnet_count", "ipassign_count", "access_count",
+    "subscriber_count", "resource_pod_count",
+}
+
+
+def _build_session_cell_map(answers: dict) -> dict:
+    """CELL_MAP plus every dynamic section's cells, sized to what this
+    session's customer actually answered for each *_count control field."""
+    session_cell_map = dict(CELL_MAP)
+
+    subnet_count = int(answers.get("subnet_count") or 0)
+    for i in range(1, min(subnet_count, SUBNET_MAX) + 1):
+        session_cell_map.update(subnet_cell_map(i))
+
+    ipassign_count = int(answers.get("ipassign_count") or 0)
+    for i in range(1, min(ipassign_count, IPASSIGN_MAX) + 1):
+        session_cell_map.update(ipassign_cell_map(i))
+
+    access_count = int(answers.get("access_count") or 0)
+    for i in range(1, min(access_count, ACCESS_MAX) + 1):
+        session_cell_map.update(access_cell_map(i))
+
+    subscriber_count = int(answers.get("subscriber_count") or 0)
+    for n in range(1, min(subscriber_count, SUBSCRIBER_MAX) + 1):
+        session_cell_map.update(subscriber_cell_map(n))
+
+    pod_count = int(answers.get("resource_pod_count") or 0)
+    for i in range(1, pod_count + 1):
+        session_cell_map.update(pod_cell_map(i))
+
+    return session_cell_map
+
+
 def generate(session_id: str, output_dir: str = DEFAULT_OUTPUT_DIR) -> str:
     """
     Fills mapped cells with this session's latest questionnaire answers and
@@ -184,6 +273,14 @@ def generate(session_id: str, output_dir: str = DEFAULT_OUTPUT_DIR) -> str:
       field's value actually changed since the last generation (or if this
       is the first generation for this session) — so re-clicking "generate"
       with no new answers doesn't spam the log with identical rows.
+
+    Dynamic section behaviour:
+    - subnet_count / ipassign_count / access_count / subscriber_count /
+      resource_pod_count are control answers (how many of each the
+      customer has). None of them is itself written to a cell; each just
+      determines how many *_cell_map() rows get merged into this session's
+      cell map. The first four are clamped to the template's hard row cap
+      even if a bad/oversized value somehow got stored.
     """
     if not os.path.exists(TEMPLATE_PATH):
         raise FileNotFoundError(
@@ -204,16 +301,27 @@ def generate(session_id: str, output_dir: str = DEFAULT_OUTPUT_DIR) -> str:
         is_first_generation = True
 
     answers = fetch_latest_answers(session_id)
+    session_cell_map = _build_session_cell_map(answers)
+
+    # Static header, written once per generation, not driven by an answer.
+    wb[UE_SHEET]["A1"] = "Supported UE Models"
 
     changed = is_first_generation
     for field_name, value in answers.items():
-        if field_name not in CELL_MAP:
+        if field_name in _CONTROL_FIELDS:
+            continue  # control field, not written anywhere
+        if field_name not in session_cell_map:
             continue  # e.g. version_author / version_summary, handled separately below
-        sheet_name, cell_ref = CELL_MAP[field_name]
-        target_cell = wb[sheet_name][cell_ref]
-        if target_cell.value != value:
-            changed = True
-        target_cell.value = value
+        sheet_name, cell_ref = session_cell_map[field_name]
+        # cell_ref is either a single "A5" string or a list ["A5", "C5"]
+        # for fields written to two cells (e.g. duplicated U-Position
+        # column in Sheet1).
+        cell_refs = cell_ref if isinstance(cell_ref, list) else [cell_ref]
+        for ref in cell_refs:
+            target_cell = wb[sheet_name][ref]
+            if target_cell.value != value:
+                changed = True
+            target_cell.value = value
 
     if changed:
         _append_version_history_row(wb[VERSION_SHEET], answers)
