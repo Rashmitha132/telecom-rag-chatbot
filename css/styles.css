@@ -1,4 +1,4 @@
-﻿  :root {
+﻿:root {
     --nokia-blue: #124191;
     --nokia-blue-light: #1a56c4;
     --nokia-blue-pale: #dbeafe;
@@ -613,6 +613,8 @@
     box-shadow: 0 10px 20px rgba(18,65,145,0.05);
   }
   .qp-btn:hover { background: var(--nokia-blue); color: white; border-color: var(--nokia-blue); transform: translateY(-1px); }
+  .qp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .qp-btn:disabled:hover { background: white; color: var(--nokia-blue); transform: none; }
 
   /* Input area */
   .input-area {
@@ -644,6 +646,7 @@
   }
   textarea#user-input::placeholder { color: var(--text-light); }
   textarea#user-input:focus { border-color: var(--nokia-blue); background: white; }
+  textarea#user-input:disabled { background: rgba(18,65,145,0.04); color: var(--text-light); cursor: not-allowed; }
 
   .send-btn {
     width: 52px; height: 52px;
@@ -769,6 +772,10 @@
     background: #1d5ec3;
     border-color: #63b8ff;
     color: #ffffff;
+  }
+  body.theme-dark .qp-btn:disabled:hover {
+    background: #13213f;
+    color: #eef5ff;
   }
   body.theme-dark textarea#user-input {
     background: #111f3d;
@@ -922,4 +929,172 @@
   font-size: 12px;
   color: var(--text-muted);
   font-style: italic;
+}
+
+/* Questionnaire form (LDD Report flow) */
+.qform {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.qform-progress {
+  font-size: 11px;
+  color: var(--text-light);
+  font-family: 'IBM Plex Mono', monospace;
+  padding: 0 2px;
+}
+.qform-heading {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--nokia-blue-dark);
+  margin-bottom: 2px;
+}
+.qform-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.qform-label {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.qform-input {
+  font-size: 14px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(18,65,145,0.14);
+  background: rgba(248,252,255,0.95);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.qform-input:focus {
+  border-color: var(--nokia-blue);
+  background: white;
+}
+.qform-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+.qform-next-btn,
+.qform-download-btn {
+  font-size: 13px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: none;
+  background: var(--nokia-blue);
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s, transform 0.15s;
+}
+.qform-next-btn:hover,
+.qform-download-btn:hover {
+  background: var(--nokia-blue-light);
+  transform: translateY(-1px);
+}
+.qform-next-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+.qform-error {
+  font-size: 12px;
+  color: #d92d20;
+  display: none;
+}
+.qform-error.show {
+  display: block;
+}
+/* Dark theme */
+body.theme-dark .qform-progress {
+  color: #a9bad8;
+}
+body.theme-dark .qform-heading {
+  color: #9cd5ff;
+}
+body.theme-dark .qform-label {
+  color: #a9bad8;
+}
+body.theme-dark .qform-input {
+  background: #111f3d;
+  border-color: rgba(156,213,255,0.22);
+  color: #f3f8ff;
+}
+body.theme-dark .qform-input:focus {
+  background: #142747;
+  border-color: #63b8ff;
+}
+body.theme-dark .qform-next-btn,
+body.theme-dark .qform-download-btn {
+  background: #1d5ec3;
+}
+body.theme-dark .qform-next-btn:hover,
+body.theme-dark .qform-download-btn:hover {
+  background: #2a6ed8;
+}
+
+/* Header LDD Report button (beside Connected badge) */
+.header-ldd-btn {
+  padding: 10px 16px;
+  border-radius: 24px;
+  border: 1px solid rgba(255,255,255,0.3);
+  background: var(--nokia-accent);
+  color: white;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  box-shadow: 0 8px 20px rgba(0,180,230,0.3);
+  z-index: 1;
+}
+.header-ldd-btn:hover {
+  background: #00c8ff;
+  transform: translateY(-1px);
+}
+
+/* Questionnaire mandatory gate banner */
+.qgate-banner {
+  padding: 12px 36px;
+  background: rgba(0,180,230,0.1);
+  border-bottom: 1px solid rgba(18,65,145,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.qgate-skip-btn {
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(18,65,145,0.2);
+  background: white;
+  color: var(--nokia-blue);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.qgate-skip-btn:hover {
+  background: var(--nokia-blue);
+  color: white;
+}
+body.theme-dark .qgate-banner {
+  background: rgba(0,180,230,0.1);
+  border-color: rgba(255,255,255,0.1);
+  color: #a9bad8;
+}
+body.theme-dark .qgate-skip-btn {
+  background: #13213f;
+  border-color: rgba(156,213,255,0.2);
+  color: #eef5ff;
+}
+body.theme-dark .qgate-skip-btn:hover {
+  background: #1d5ec3;
 }
