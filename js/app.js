@@ -448,6 +448,7 @@ What would you like to know?
 
   async function sendMessage() {
     if (isLoading) return;
+    if (!questionnaireCompleted) return;
     const input = document.getElementById('user-input');
     const text = input.value.trim();
     if (!text) return;
@@ -507,3 +508,236 @@ What would you like to know?
   renderWelcomeMessage();
   loadSavedChats();
   setStatus('online');
+  applyQuestionnaireGate(true);
+
+  // ---------- LDD Report Questionnaire ----------
+  const QUESTIONNAIRE_URL = 'http://127.0.0.1:8000/questionnaire';
+  const REPORT_URL = 'http://127.0.0.1:8000/report/generate';
+  let questionnaireSessionId = null;
+  let questionnaireCompleted = false;
+
+  function applyQuestionnaireGate(active) {
+    const ta = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const qpBtns = document.querySelectorAll('.qp-btn');
+    const banner = document.getElementById('qgate-banner');
+
+    if (active) {
+      ta.disabled = true;
+      ta.placeholder = 'Please complete the LDD Report before chatting...';
+      sendBtn.disabled = true;
+      qpBtns.forEach(btn => btn.disabled = true);
+      if (banner) banner.style.display = 'flex';
+    } else {
+      ta.disabled = false;
+      ta.placeholder = 'Ask about testing solutions, UE requirements, configurations...';
+      sendBtn.disabled = false;
+      qpBtns.forEach(btn => btn.disabled = false);
+      if (banner) banner.style.display = 'none';
+    }
+  }
+
+  function skipQuestionnaireGate() {
+    questionnaireCompleted = true;
+    applyQuestionnaireGate(false);
+  }
+
+  function addQuestionnaireBubble() {
+    const msgs = document.getElementById('messages');
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+
+    const av = document.createElement('div');
+    av.className = 'avatar';
+    av.textContent = 'AI';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+
+    const time = document.createElement('div');
+    time.className = 'msg-time';
+    time.textContent = now();
+
+    wrap.appendChild(bubble);
+    wrap.appendChild(time);
+    row.appendChild(av);
+    row.appendChild(wrap);
+    msgs.appendChild(row);
+    msgs.scrollTop = msgs.scrollHeight;
+    return bubble;
+  }
+
+  async function startQuestionnaire() {
+    if (isLoading) return;
+
+    const qp = document.getElementById('quick-prompts');
+    if (qp) qp.style.display = 'none';
+
+    questionnaireSessionId = crypto.randomUUID();
+    setStatus('loading');
+
+    try {
+      const res = await fetch(`${QUESTIONNAIRE_URL}/next?session_id=${questionnaireSessionId}`, {
+        method: 'GET',
+        mode: 'cors'
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const stepData = await res.json();
+      setStatus('online');
+      renderQuestionnaireStep(stepData);
+    } catch (err) {
+      setStatus('offline');
+      const bubble = addQuestionnaireBubble();
+      bubble.textContent = `Could not start the LDD questionnaire.\n\nError: ${err.message}`;
+    }
+  }
+
+  function renderQuestionnaireStep(stepData) {
+    if (stepData.done) {
+      renderReportReady(questionnaireSessionId);
+      return;
+    }
+
+    const bubble = addQuestionnaireBubble();
+    bubble.innerHTML = '';
+
+    const progress = document.createElement('div');
+    progress.className = 'qform-progress';
+    progress.textContent = `Question ${stepData.step_index + 1} of ${stepData.total_steps}`;
+    bubble.appendChild(progress);
+
+    const heading = document.createElement('div');
+    heading.className = 'qform-heading';
+    heading.textContent = stepData.section_label;
+    bubble.appendChild(heading);
+
+    const form = document.createElement('div');
+    form.className = 'qform';
+
+    const inputRefs = {};
+
+    (stepData.fields || []).forEach(field => {
+      const fieldWrap = document.createElement('div');
+      fieldWrap.className = 'qform-field';
+
+      const label = document.createElement('label');
+      label.className = 'qform-label';
+      label.textContent = field.label;
+
+      const input = document.createElement('input');
+      input.className = 'qform-input';
+      input.type = field.type === 'number' ? 'number' : 'text';
+      input.name = field.name;
+      if (field.placeholder) input.placeholder = field.placeholder;
+
+      label.appendChild(input);
+      fieldWrap.appendChild(label);
+      form.appendChild(fieldWrap);
+      inputRefs[field.name] = input;
+    });
+
+    const error = document.createElement('div');
+    error.className = 'qform-error';
+    error.textContent = 'Please fill in all fields before continuing.';
+    form.appendChild(error);
+
+    const actions = document.createElement('div');
+    actions.className = 'qform-actions';
+
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'qform-next-btn';
+    nextBtn.textContent = 'Next →';
+    nextBtn.onclick = () => submitQuestionnaireStep(stepData, inputRefs, nextBtn, error);
+
+    actions.appendChild(nextBtn);
+    form.appendChild(actions);
+
+    bubble.appendChild(form);
+
+    const msgs = document.getElementById('messages');
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  async function submitQuestionnaireStep(stepData, inputRefs, nextBtn, errorEl) {
+    const values = {};
+    let hasEmpty = false;
+
+    Object.entries(inputRefs).forEach(([name, input]) => {
+      const val = input.value.trim();
+      if (!val) hasEmpty = true;
+      values[name] = val;
+    });
+
+    if (hasEmpty) {
+      errorEl.classList.add('show');
+      return;
+    }
+    errorEl.classList.remove('show');
+
+    nextBtn.disabled = true;
+    nextBtn.textContent = 'Saving...';
+    setStatus('loading');
+
+    try {
+      const submitRes = await fetch(`${QUESTIONNAIRE_URL}/submit`, {
+        method: 'POST',
+        mode: 'cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: questionnaireSessionId,
+          step_index: stepData.step_index,
+          values: values
+        })
+      });
+      if (!submitRes.ok) throw new Error(`HTTP ${submitRes.status}`);
+
+      const nextRes = await fetch(`${QUESTIONNAIRE_URL}/next?session_id=${questionnaireSessionId}`, {
+        method: 'GET',
+        mode: 'cors'
+      });
+      if (!nextRes.ok) throw new Error(`HTTP ${nextRes.status}`);
+      const nextStepData = await nextRes.json();
+
+      setStatus('online');
+      renderQuestionnaireStep(nextStepData);
+
+    } catch (err) {
+      setStatus('offline');
+      nextBtn.disabled = false;
+      nextBtn.textContent = 'Next →';
+      errorEl.textContent = `Something went wrong: ${err.message}`;
+      errorEl.classList.add('show');
+    }
+  }
+
+  function renderReportReady(sessionId) {
+    questionnaireCompleted = true;
+    applyQuestionnaireGate(false);
+
+    const bubble = addQuestionnaireBubble();
+    bubble.innerHTML = '';
+
+    const msg = document.createElement('div');
+    msg.textContent = 'All done! Your LDD report is ready to generate.';
+    bubble.appendChild(msg);
+
+    const actions = document.createElement('div');
+    actions.className = 'qform-actions';
+
+    const downloadBtn = document.createElement('a');
+    downloadBtn.className = 'qform-download-btn';
+    downloadBtn.textContent = 'Download Report';
+    downloadBtn.href = `${REPORT_URL}?session_id=${sessionId}`;
+    downloadBtn.target = '_blank';
+    downloadBtn.style.textDecoration = 'none';
+    downloadBtn.style.display = 'inline-block';
+
+    actions.appendChild(downloadBtn);
+    bubble.appendChild(actions);
+
+    const msgs = document.getElementById('messages');
+    msgs.scrollTop = msgs.scrollHeight;
+  }

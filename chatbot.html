@@ -46,6 +46,7 @@
       <div class="header-title">ABC Testing Assistant</div>
       <div class="header-sub">llama-3.2-3b-instruct - localhost:1234</div>
     </div>
+    <button class="header-ldd-btn" id="header-ldd-btn" onclick="startQuestionnaire()">Generate LDD Report</button>
     <div class="status-badge">
       <div class="status-dot" id="status-dot"></div>
       <span id="status-text">Ready</span>
@@ -80,6 +81,12 @@ What would you like to know?
     <button class="qp-btn" onclick="usePrompt(this)">How do I choose the right testing solution?</button>
     <button class="qp-btn" onclick="usePrompt(this)">Calculate UEs for a 5-site 5G standalone setup</button>
     <button class="qp-btn" onclick="usePrompt(this)">What are FAF prerequisites?</button>
+  </div>
+
+  <!-- LDD questionnaire gate banner -->
+  <div class="qgate-banner" id="qgate-banner">
+    <span>Please complete the LDD Report questionnaire before chatting.</span>
+    <button class="qgate-skip-btn" onclick="skipQuestionnaireGate()">Skip for now</button>
   </div>
 
   <!-- Input -->
