@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports - Nokia ABC Testing Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/app-shell.css">
+<link rel="stylesheet" href="css/reports.css">
+</head>
+<body>
+
+<div class="app-shell-layout">
+  <div id="sidebar-root"></div>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="app-topbar-brand">
+        <div class="app-topbar-logo">NOKIA</div>
+        <div>
+          <div class="app-topbar-title">ABC Testing Assistant <span class="app-version-badge">v1.0</span></div>
+          <div class="app-topbar-sub">Powered by Llama 3.2 &bull; Running on LM Studio</div>
+        </div>
+      </div>
+      <div class="app-topbar-actions">
+        <div class="app-connected-badge"><span class="dot"></span>Connected</div>
+        <button class="app-generate-btn" id="topbar-generate-btn">Generate LDD Report</button>
+      </div>
+    </header>
+
+    <main class="app-page">
+      <div class="app-page-head">
+        <div>
+          <h1>Reports</h1>
+          <p>Create, manage and generate your LDD reports.</p>
+        </div>
+        <button class="app-outline-btn" id="create-report-top-btn">+ Create New LDD Report</button>
+      </div>
+
+      <section class="create-report-card">
+        <div class="create-report-icon">📄</div>
+        <div class="create-report-copy">
+          <h2>Create New LDD Report</h2>
+          <p>Enter a name for your report. All your answers and additional information will be saved in a single Excel file.</p>
+        </div>
+        <div class="create-report-form">
+          <label for="report-name-input">Report Name <span class="req">*</span></label>
+          <div class="create-report-row">
+            <input type="text" id="report-name-input" placeholder="Enter report name (e.g., 5G_SA_Testing_Project)">
+            <button class="app-primary-btn" id="create-report-btn">Create Report</button>
+          </div>
+          <div class="create-report-hint">ℹ️ A new Excel report will be created and all your data will be saved in it.</div>
+          <div class="create-report-error" id="create-report-error"></div>
+        </div>
+      </section>
+
+      <section class="my-reports-section">
+        <div class="section-head">
+          <div>
+            <h2>My LDD Reports</h2>
+            <p>View and manage all your reports.</p>
+          </div>
+          <div class="sort-control">
+            <label for="sort-select">Sort by:</label>
+            <select id="sort-select">
+              <option value="updated">Last Updated</option>
+              <option value="created">Date Created</option>
+              <option value="name">Name</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="reports-list" class="reports-list"></div>
+        <div class="reports-empty" id="reports-empty" style="display:none;">
+          No reports yet. Create your first LDD report above.
+        </div>
+      </section>
+
+      <section class="how-it-works-strip">
+        <div class="how-it-works-copy">
+          <h3>ℹ️ How Your LDD Report Works</h3>
+          <p>1. Answer all standard questions → 2. Add any additional questions and provide your answers</p>
+          <p>3. All information is saved in one Excel file</p>
+          <p>4. Use AI Chat with your complete LDD knowledge</p>
+        </div>
+        <div class="how-it-works-steps">
+          <div class="how-it-works-step">
+            <div class="how-it-works-step-icon">📋</div>
+            Standard Questions
+          </div>
+          <div class="how-it-works-arrow">+</div>
+          <div class="how-it-works-step">
+            <div class="how-it-works-step-icon">❓</div>
+            Your Additional Q&amp;A
+          </div>
+          <div class="how-it-works-arrow">→</div>
+          <div class="how-it-works-step">
+            <div class="how-it-works-step-icon">📊</div>
+            Your LDD Excel Report
+          </div>
+          <div class="how-it-works-arrow">→</div>
+          <div class="how-it-works-step">
+            <div class="how-it-works-step-icon">🤖</div>
+            AI Chat (Uses Your Data)
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Add User Question modal -->
+<div class="modal-overlay" id="addq-modal">
+  <div class="confirm-modal">
+    <div class="confirm-title">Add User Question</div>
+    <div class="qform-field">
+      <label class="qform-label">Question</label>
+      <input class="qform-input" id="addq-question-input" type="text" placeholder="e.g., What is the expected downtime window?">
+    </div>
+    <div class="qform-field" style="margin-top:12px;">
+      <label class="qform-label">Answer</label>
+      <input class="qform-input" id="addq-answer-input" type="text" placeholder="Your answer">
+    </div>
+    <div class="confirm-actions" style="margin-top:18px;">
+      <button class="confirm-btn secondary" onclick="closeAddQModal()">Cancel</button>
+      <button class="confirm-btn" style="background:var(--nokia-blue); color:white;" id="addq-save-btn" onclick="submitAddQuestion()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- View All Additional Questions modal -->
+<div class="modal-overlay" id="viewall-modal">
+  <div class="confirm-modal">
+    <div class="confirm-title" id="viewall-title">Additional Questions</div>
+    <div id="viewall-list" class="viewall-list"></div>
+    <div class="confirm-actions" style="margin-top:18px;">
+      <button class="confirm-btn secondary" onclick="closeViewAllModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/reports.js"></script>
+</body>
+</html>

@@ -27,13 +27,20 @@ Design notes:
   (confirmed duplicate in the template, not two separate fields).
 - "Supported UE's" gets one free-text field (supported_ue_models) plus
   an auto-written header ("Supported UE Models") at A1.
+- ADDITIONAL (CUSTOM) Q&A: optional, unlimited user-authored questions are
+  NOT part of the fixed template layout — they're written into a new
+  "Additional Questions" sheet (created on first generation if it doesn't
+  already exist) rather than mapped to any existing cell. This sheet is
+  fully rewritten from the current additional_questions DB rows on every
+  generation, so edits/deletes made after a previous generation are
+  reflected correctly instead of accumulating stale rows.
 """
 
 import os
 from datetime import date
 
 from database import SessionLocal
-from models import QuestionnaireHistory
+from models import QuestionnaireHistory, AdditionalQuestion
 from questionnaire import (
     FIELD_NAMES,
     SUBNET_MAX, IPASSIGN_MAX, ACCESS_MAX, SUBSCRIBER_MAX,
@@ -51,6 +58,7 @@ VERSION_SHEET = "Version History"
 SHEET1_SHEET = "Sheet1"
 RESOURCES_SHEET = "Resources"
 UE_SHEET = "Supported UE's"
+ADDITIONAL_SHEET = "Additional Questions"  # new sheet, not part of the original template
 
 # field_name -> (sheet_name, cell_ref)
 # cell_ref is normally a single string like "C6". For fields that must be
@@ -206,6 +214,22 @@ def fetch_latest_answers(session_id: str) -> dict:
     return answers
 
 
+def fetch_additional_questions(session_id: str) -> list:
+    """All custom Q&A pairs for one session, oldest first, from
+    additional_questions."""
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(AdditionalQuestion)
+            .filter(AdditionalQuestion.session_id == session_id)
+            .order_by(AdditionalQuestion.created_at.asc())
+            .all()
+        )
+    finally:
+        db.close()
+    return rows
+
+
 def _next_version_number(ws) -> int:
     """Version History sheet: data starts row 7, count existing entries."""
     count = 0
@@ -222,6 +246,28 @@ def _append_version_history_row(ws, answers: dict):
     ws.cell(row=row, column=3, value=answers.get("version_author", ""))  # Author
     ws.cell(row=row, column=4, value=str(date.today()))  # Date
     ws.cell(row=row, column=5, value=answers.get("version_summary", ""))  # Summary of changes
+
+
+def _write_additional_questions(wb, session_id: str):
+    """Writes this session's custom Q&A pairs into a dedicated
+    'Additional Questions' sheet — created on first generation if it
+    doesn't exist yet. The sheet body is fully rewritten from the current
+    DB rows each time (not appended-to), so a question deleted after a
+    prior generation doesn't linger as a stale row in the next one."""
+    rows = fetch_additional_questions(session_id)
+
+    if ADDITIONAL_SHEET in wb.sheetnames:
+        ws = wb[ADDITIONAL_SHEET]
+        if ws.max_row > 1:
+            ws.delete_rows(2, ws.max_row - 1)
+    else:
+        ws = wb.create_sheet(ADDITIONAL_SHEET)
+        ws["A1"] = "Question"
+        ws["B1"] = "Answer"
+
+    for idx, row in enumerate(rows, start=2):
+        ws.cell(row=idx, column=1, value=row.question)
+        ws.cell(row=idx, column=2, value=row.answer)
 
 
 # Control fields that drive dynamic sections. Never written to a cell.
@@ -281,6 +327,11 @@ def generate(session_id: str, output_dir: str = DEFAULT_OUTPUT_DIR) -> str:
       determines how many *_cell_map() rows get merged into this session's
       cell map. The first four are clamped to the template's hard row cap
       even if a bad/oversized value somehow got stored.
+
+    Additional (custom) Q&A behaviour:
+    - Optional, unlimited user-authored questions are written into a
+      separate "Additional Questions" sheet, fully rewritten from the
+      current DB rows on every generation (see _write_additional_questions).
     """
     if not os.path.exists(TEMPLATE_PATH):
         raise FileNotFoundError(
@@ -325,6 +376,8 @@ def generate(session_id: str, output_dir: str = DEFAULT_OUTPUT_DIR) -> str:
 
     if changed:
         _append_version_history_row(wb[VERSION_SHEET], answers)
+
+    _write_additional_questions(wb, session_id)
 
     wb.save(output_path)
     return output_path

@@ -1,0 +1,172 @@
+/**
+ * js/sidebar.js
+ * -------------
+ * Shared sidebar component used by every page (Dashboard, AI Chat, History,
+ * Reports, Settings). Renders into <div id="sidebar-root"></div>.
+ *
+ * Usage (bottom of each page, after including this script):
+ *   NokiaSidebar.renderSidebar('dashboard');   // key from NAV_ITEMS below
+ *
+ * "Active report" tracking:
+ *   The sidebar's lock/unlock card and "New Chat" button both depend on
+ *   knowing which report is currently active. That's tracked in
+ *   localStorage under ACTIVE_REPORT_KEY as { sessionId, name } — set by
+ *   the Reports page when a report is created/opened, and read here.
+ *   If no report is active yet, the sidebar shows a neutral
+ *   "no active report" state instead of guessing.
+ */
+
+const SIDEBAR_API_BASE = 'http://127.0.0.1:8000';
+const ACTIVE_REPORT_KEY = 'nokia-abc-active-report';
+
+const NAV_ITEMS = [
+  { key: 'dashboard', label: 'Dashboard', href: 'dashboard.html', icon: 'home' },
+  { key: 'chat', label: 'AI Chat', href: 'chatbot.html', icon: 'chat' },
+  { key: 'history', label: 'History', href: 'history.html', icon: 'clock' },
+  { key: 'reports', label: 'Reports', href: 'reports.html', icon: 'file' },
+  { key: 'profile', label: 'Profile', href: 'profile.html', icon: 'user' },
+  { key: 'settings', label: 'Settings', href: 'settings.html', icon: 'gear' },
+];
+
+const SIDEBAR_ICONS = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H9.5v-6h5v6H17.5a1 1 0 0 0 1-1v-9"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
+  file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1z"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  unlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+};
+
+function getActiveReport() {
+  try {
+    return JSON.parse(localStorage.getItem(ACTIVE_REPORT_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+
+function setActiveReport(sessionId, name) {
+  localStorage.setItem(ACTIVE_REPORT_KEY, JSON.stringify({ sessionId, name }));
+}
+
+function clearActiveReport() {
+  localStorage.removeItem(ACTIVE_REPORT_KEY);
+}
+
+async function fetchActiveProgress() {
+  const active = getActiveReport();
+  if (!active) return null;
+  try {
+    const res = await fetch(`${SIDEBAR_API_BASE}/questionnaire/progress?session_id=${active.sessionId}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    data._reportName = active.name;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function navItemHtml(item, activeKey) {
+  const isActive = item.key === activeKey;
+  return `
+    <a class="app-nav-link ${isActive ? 'active' : ''}" href="${item.href}">
+      <span class="app-nav-icon">${SIDEBAR_ICONS[item.icon]}</span>
+      <span>${item.label}</span>
+    </a>`;
+}
+
+function lockCardHtml(progress) {
+  if (!progress) {
+    return `
+      <div class="app-status-card locked">
+        <div class="app-status-icon">${SIDEBAR_ICONS.lock}</div>
+        <div class="app-status-title">No active report</div>
+        <div class="app-status-text">Create or open a report to start the questionnaire.</div>
+        <a class="app-status-btn" href="reports.html">Go to Reports</a>
+      </div>`;
+  }
+  if (progress.complete) {
+    return `
+      <div class="app-status-card unlocked">
+        <div class="app-status-icon">${SIDEBAR_ICONS.unlock}</div>
+        <div class="app-status-title">AI Chat is unlocked</div>
+        <div class="app-status-text">You can now ask questions based on your completed LDD report.</div>
+      </div>`;
+  }
+  return `
+    <div class="app-status-card locked">
+      <div class="app-status-icon">${SIDEBAR_ICONS.lock}</div>
+      <div class="app-status-title">Complete all ${progress.total} questions to unlock AI Chat.</div>
+      <div class="app-status-text">${progress.answered} / ${progress.total} answered so far.</div>
+      <a class="app-status-btn" href="chatbot.html">Continue Questionnaire</a>
+    </div>`;
+}
+
+async function renderSidebar(activeKey) {
+  const root = document.getElementById('sidebar-root');
+  if (!root) return;
+
+  root.innerHTML = `
+    <aside class="app-sidebar">
+      <div class="app-sidebar-brand">
+        <div class="app-sidebar-logo">NOKIA</div>
+        <div class="app-sidebar-name">ASSISTANT</div>
+      </div>
+
+      <button class="app-sidebar-newchat" id="sidebar-new-chat-btn" disabled>
+        ${SIDEBAR_ICONS.plus}<span>New Chat</span>
+      </button>
+
+      <nav class="app-sidebar-nav">
+        ${NAV_ITEMS.map(item => navItemHtml(item, activeKey)).join('')}
+      </nav>
+
+      <div class="app-sidebar-status" id="sidebar-status-card">
+        <div class="app-status-card locked">
+          <div class="app-status-text">Loading...</div>
+        </div>
+      </div>
+
+      <div class="app-sidebar-footer">
+        <div class="app-footer-avatar">N</div>
+        <div class="app-footer-user">
+          <div class="app-footer-name">Nokia User</div>
+          <div class="app-footer-status"><span class="app-footer-dot"></span>Connected</div>
+        </div>
+      </div>
+    </aside>`;
+
+  const progress = await fetchActiveProgress();
+  const statusEl = document.getElementById('sidebar-status-card');
+  if (statusEl) statusEl.innerHTML = lockCardHtml(progress);
+
+  const newChatBtn = document.getElementById('sidebar-new-chat-btn');
+  if (newChatBtn) {
+    if (progress && progress.complete) {
+      newChatBtn.disabled = false;
+      newChatBtn.title = '';
+      newChatBtn.onclick = () => {
+        if (activeKey === 'chat' && typeof window.startNewChat === 'function') {
+          window.startNewChat();
+        } else {
+          window.location.href = 'chatbot.html';
+        }
+      };
+    } else {
+      newChatBtn.disabled = true;
+      newChatBtn.title = 'Complete the questionnaire to unlock New Chat';
+    }
+  }
+}
+
+window.NokiaSidebar = {
+  renderSidebar,
+  getActiveReport,
+  setActiveReport,
+  clearActiveReport,
+  fetchActiveProgress,
+};

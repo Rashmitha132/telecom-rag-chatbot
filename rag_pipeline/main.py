@@ -11,6 +11,7 @@ Usage:
 
 import re
 import time
+import uuid
 import os
 os.environ["HF_HUB_OFFLINE"] = "1"
 from fastapi import FastAPI, Depends
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
 from database import get_db
-from models import ChatHistory, UsageAnalytics, Feedback, QuestionnaireHistory
+from models import ChatHistory, UsageAnalytics, Feedback, QuestionnaireHistory, LddReport, AdditionalQuestion
 from rag_chat import load_retriever, build_prompt, ask_lm_studio
 from questionnaire import (
     QUESTIONNAIRE_FIELDS, FIELD_NAMES,
@@ -132,6 +133,66 @@ def feedback(request: FeedbackRequest, db: Session = Depends(get_db)):
 
 
 # ---------------------------------------------------------------------------
+# LDD REPORTS (multi-report support)
+# ---------------------------------------------------------------------------
+# A "report" wraps a session_id with a human-readable name + status.
+# session_id remains the real identity used everywhere else (questionnaire
+# answers, generated Excel filename) — this table never replaces it.
+
+def _serialize_report(report: LddReport) -> dict:
+    return {
+        "id": report.id,
+        "session_id": report.session_id,
+        "name": report.name,
+        "status": report.status,
+        "created_at": report.created_at.isoformat() if report.created_at else None,
+        "updated_at": report.updated_at.isoformat() if report.updated_at else None,
+    }
+
+
+class ReportCreate(BaseModel):
+    name: str
+
+
+@app.post("/reports")
+def create_report(request: ReportCreate, db: Session = Depends(get_db)):
+    session_id = str(uuid.uuid4())
+    report = LddReport(session_id=session_id, name=request.name, status="in_progress")
+    db.add(report)
+    db.commit()
+    db.refresh(report)
+    return _serialize_report(report)
+
+
+@app.get("/reports")
+def list_reports(db: Session = Depends(get_db)):
+    reports = db.query(LddReport).order_by(LddReport.updated_at.desc()).all()
+    return [_serialize_report(r) for r in reports]
+
+
+@app.get("/reports/{session_id}")
+def get_report(session_id: str, db: Session = Depends(get_db)):
+    report = db.query(LddReport).filter(LddReport.session_id == session_id).first()
+    if not report:
+        return {"error": "not found"}
+    return _serialize_report(report)
+
+
+@app.delete("/reports/{session_id}")
+def delete_report(session_id: str, db: Session = Depends(get_db)):
+    """Deletes only the ldd_reports row (the report's name/status wrapper).
+    questionnaire_history, additional_questions, and any generated Excel
+    file for this session_id are intentionally left untouched — this is a
+    demo-scale convenience delete, not a full data-purge."""
+    report = db.query(LddReport).filter(LddReport.session_id == session_id).first()
+    if not report:
+        return {"error": "not found"}
+    db.delete(report)
+    db.commit()
+    return {"status": "deleted", "session_id": session_id}
+
+
+# ---------------------------------------------------------------------------
 # QUESTIONNAIRE
 # ---------------------------------------------------------------------------
 
@@ -145,6 +206,12 @@ _CONTROL_FIELD_SPECS = {
     SUBSCRIBER_COUNT_FIELD: ("How many subscribers do you have?", SUBSCRIBER_MAX),
     RESOURCE_POD_COUNT_FIELD: ("How many FAFCNF PODs do you have?", None),
 }
+
+# The fixed gate: 46 static fields + 5 control questions = 51. Dynamic
+# repeated fields (subnet/ipassign/access/subscriber/POD detail questions)
+# are intentionally excluded from this set and do NOT count toward the gate.
+GATE_FIELD_NAMES = set(FIELD_NAMES) | set(_CONTROL_FIELD_SPECS.keys())
+GATE_TOTAL = len(GATE_FIELD_NAMES)
 
 # Every field name the backend will accept in /questionnaire/submit.
 # Built once at import time: all static fields, plus every dynamic field
@@ -277,6 +344,42 @@ def get_next_step(session_id: str, db: Session = Depends(get_db)):
     return {"done": True, "total_steps": total_steps}
 
 
+@app.get("/questionnaire/progress")
+def get_questionnaire_progress(session_id: str, db: Session = Depends(get_db)):
+    """
+    Progress against the FIXED 51-field gate (46 static + 5 control
+    questions) — NOT the dynamic total_steps from /questionnaire/next.
+    This is what the frontend uses to decide whether to unlock AI Chat,
+    and what the Dashboard/Reports cards display.
+    """
+    answers = fetch_latest_answers(session_id)
+    answered_count = sum(1 for name in GATE_FIELD_NAMES if name in answers)
+    is_complete = answered_count >= GATE_TOTAL
+
+    last_entry = (
+        db.query(QuestionnaireHistory)
+        .filter(QuestionnaireHistory.session_id == session_id)
+        .order_by(QuestionnaireHistory.changed_at.desc())
+        .first()
+    )
+
+    # Keep ldd_reports.status in sync so list views don't need to
+    # recompute progress for every report on every page load.
+    report = db.query(LddReport).filter(LddReport.session_id == session_id).first()
+    if report and is_complete and report.status != "completed":
+        report.status = "completed"
+        db.commit()
+
+    return {
+        "session_id": session_id,
+        "answered": answered_count,
+        "total": GATE_TOTAL,
+        "complete": is_complete,
+        "last_field": last_entry.field_name if last_entry else None,
+        "last_saved_at": last_entry.changed_at.isoformat() if last_entry else None,
+    }
+
+
 class QuestionnaireSubmission(BaseModel):
     session_id: str
     answers: dict[str, str]
@@ -315,20 +418,82 @@ def submit_questionnaire(request: QuestionnaireSubmission, db: Session = Depends
 
 
 # ---------------------------------------------------------------------------
+# ADDITIONAL (CUSTOM) QUESTIONS
+# ---------------------------------------------------------------------------
+# Optional, unlimited, user-authored Q&A pairs attached to a report.
+# Available anytime — not gated behind the 51-field completion. Written
+# into the same Excel report as the mandatory answers (see
+# generate_report.py: _write_additional_questions).
+
+class AdditionalQuestionCreate(BaseModel):
+    session_id: str
+    question: str
+    answer: str
+
+
+def _serialize_additional_question(entry: AdditionalQuestion) -> dict:
+    return {
+        "id": entry.id,
+        "session_id": entry.session_id,
+        "question": entry.question,
+        "answer": entry.answer,
+        "created_at": entry.created_at.isoformat() if entry.created_at else None,
+    }
+
+
+@app.post("/questionnaire/additional")
+def add_additional_question(request: AdditionalQuestionCreate, db: Session = Depends(get_db)):
+    entry = AdditionalQuestion(
+        session_id=request.session_id,
+        question=request.question,
+        answer=request.answer,
+    )
+    db.add(entry)
+    db.commit()
+    db.refresh(entry)
+    return _serialize_additional_question(entry)
+
+
+@app.get("/questionnaire/additional")
+def list_additional_questions(session_id: str, db: Session = Depends(get_db)):
+    rows = (
+        db.query(AdditionalQuestion)
+        .filter(AdditionalQuestion.session_id == session_id)
+        .order_by(AdditionalQuestion.created_at.asc())
+        .all()
+    )
+    return [_serialize_additional_question(r) for r in rows]
+
+
+@app.delete("/questionnaire/additional/{question_id}")
+def delete_additional_question(question_id: int, db: Session = Depends(get_db)):
+    entry = db.query(AdditionalQuestion).filter(AdditionalQuestion.id == question_id).first()
+    if not entry:
+        return {"error": "not found"}
+    db.delete(entry)
+    db.commit()
+    return {"status": "deleted", "id": question_id}
+
+
+# ---------------------------------------------------------------------------
 # EXCEL REPORT
 # ---------------------------------------------------------------------------
 
 @app.get("/report/generate")
-def generate_excel_report(session_id: str):
+def generate_excel_report(session_id: str, db: Session = Depends(get_db)):
     """
     Fills a copy of the LDD_University_Connect.xlsx template with this
-    session's latest questionnaire answers and returns it as a download.
+    session's latest questionnaire answers (plus any additional Q&A) and
+    returns it as a download.
     Requires a session_id query param, e.g.:
         GET /report/generate?session_id=abc-123
     """
+    report = db.query(LddReport).filter(LddReport.session_id == session_id).first()
+    download_name = f"LDD_{report.name}.xlsx" if report else f"LDD_{session_id}.xlsx"
+
     output_path = generate_report(session_id)
     return FileResponse(
         path=output_path,
-        filename=f"LDD_{session_id}.xlsx",
+        filename=download_name,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )

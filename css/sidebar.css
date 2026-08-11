@@ -1,0 +1,199 @@
+/* css/sidebar.css
+   Shared dark sidebar used by every page (Dashboard, AI Chat, History,
+   Reports, Settings). Intentionally always dark, independent of the
+   light/dark theme toggle elsewhere in the app — matches the approved
+   mockups, which show this sidebar as fixed dark navy on every page.
+   Include this file on every page alongside styles.css. */
+
+:root {
+  --app-sidebar-bg: #0a0e27;
+  --app-sidebar-border: rgba(255,255,255,0.08);
+  --app-sidebar-text: #e7eefc;
+  --app-sidebar-text-muted: #94a3c4;
+  --app-accent-blue: #2b5ff0;
+  --app-accent-purple: #6c4bf4;
+  --app-green: #34d399;
+}
+
+#sidebar-root { flex-shrink: 0; }
+
+.app-sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 260px;
+  height: 100vh;
+  background: var(--app-sidebar-bg);
+  border-right: 1px solid var(--app-sidebar-border);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px;
+  gap: 14px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 100;
+}
+
+.app-sidebar-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px 3px;
+}
+.app-sidebar-logo {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.5px;
+  color: #3b82f6;
+}
+.app-sidebar-name {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--app-sidebar-text);
+}
+
+.app-sidebar-newchat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 14px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--app-accent-blue), var(--app-accent-purple));
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.app-sidebar-newchat svg { width: 15px; height: 15px; }
+.app-sidebar-newchat:hover:not(:disabled) { transform: translateY(-1px); }
+.app-sidebar-newchat:disabled {
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.4);
+  cursor: not-allowed;
+}
+
+.app-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.app-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  color: var(--app-sidebar-text-muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.15s, color 0.15s;
+}
+.app-nav-link:hover { background: rgba(255,255,255,0.05); color: var(--app-sidebar-text); }
+.app-nav-link.active {
+  background: rgba(43,95,240,0.18);
+  color: #ffffff;
+}
+.app-nav-icon { width: 17px; height: 17px; display: flex; flex-shrink: 0; }
+.app-nav-icon svg { width: 100%; height: 100%; }
+
+.app-sidebar-status {
+  margin-top: auto;
+}
+.app-status-card {
+  border-radius: 13px;
+  padding: 15px 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.app-status-card.locked {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.app-status-card.unlocked {
+  background: rgba(52,211,153,0.1);
+  border: 1px solid rgba(52,211,153,0.25);
+}
+.app-status-icon {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 3px;
+  color: #c9d3ee;
+}
+.app-status-card.unlocked .app-status-icon { color: var(--app-green); }
+.app-status-icon svg { width: 100%; height: 100%; }
+.app-status-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-sidebar-text);
+  line-height: 1.3;
+}
+.app-status-card.unlocked .app-status-title { color: var(--app-green); }
+.app-status-text {
+  font-size: 11px;
+  color: var(--app-sidebar-text-muted);
+  line-height: 1.3;
+}
+.app-status-btn {
+  margin-top: 7px;
+  display: inline-block;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.18);
+  color: var(--app-sidebar-text);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.app-status-btn:hover { background: rgba(255,255,255,0.08); }
+
+.app-sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 4px 0;
+  border-top: 1px solid var(--app-sidebar-border);
+  padding-top: 12px;
+}
+.app-footer-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--app-accent-blue), var(--app-accent-purple));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.app-footer-user { display: flex; flex-direction: column; gap: 2px; }
+.app-footer-name { font-size: 12px; font-weight: 600; color: var(--app-sidebar-text); }
+.app-footer-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--app-sidebar-text-muted);
+}
+.app-footer-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--app-green);
+}
+
+@media (max-width: 840px) {
+  .app-sidebar { display: none; }
+}
