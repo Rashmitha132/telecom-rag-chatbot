@@ -148,7 +148,7 @@ function renderReports() {
 
 function continueQuestionnaire(sessionId, name) {
   NokiaSidebar.setActiveReport(sessionId, name);
-  window.location.href = 'chatbot.html';
+  window.location.href = `questionnaire.html?session_id=${encodeURIComponent(sessionId)}`;
 }
 
 function previewReport(sessionId) {

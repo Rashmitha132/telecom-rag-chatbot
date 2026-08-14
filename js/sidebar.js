@@ -14,10 +14,35 @@
  *   the Reports page when a report is created/opened, and read here.
  *   If no report is active yet, the sidebar shows a neutral
  *   "no active report" state instead of guessing.
+ *
+ * Footer identity (this revision):
+ *   The bottom-of-sidebar name/avatar used to be hardcoded to "Nokia
+ *   User" / "N". It now reads from localStorage under PROFILE_STORAGE_KEY
+ *   — the SAME key profile.js already saves to (nokia-abc-profile) — and
+ *   falls back to "Nokia User" / "N" only if no profile has been saved
+ *   yet. Since localStorage doesn't fire a same-tab 'storage' event,
+ *   profile.js explicitly calls NokiaSidebar.refreshFooter() right after
+ *   saving, so the sidebar updates immediately on the Profile page
+ *   itself without needing a reload. A cross-tab 'storage' listener is
+ *   also wired up below, so editing the profile in one tab updates the
+ *   sidebar in any other open tab too.
+ *
+ * Status card live-refresh (this revision):
+ *   The lock/unlock status card ("X / 51 answered so far") used to be
+ *   populated once, in renderSidebar(), and never again — so it went
+ *   stale the moment you saved a field on the questionnaire page after
+ *   the sidebar had already rendered (e.g. still showing "27 / 51"
+ *   after you'd actually saved 31). questionnaire.js already calls
+ *   window.NokiaSidebar.refreshStatus() after every successful autosave
+ *   and every step save, but that function didn't exist yet, so the
+ *   call was silently a no-op. refreshStatus() below re-fetches
+ *   progress and re-renders both the status card and the New Chat
+ *   button's enabled/disabled state, and is now exported.
  */
 
 const SIDEBAR_API_BASE = 'http://127.0.0.1:8000';
 const ACTIVE_REPORT_KEY = 'nokia-abc-active-report';
+const PROFILE_STORAGE_KEY = 'nokia-abc-profile'; // must match profile.js exactly
 
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', href: 'dashboard.html', icon: 'home' },
@@ -70,6 +95,61 @@ async function fetchActiveProgress() {
   }
 }
 
+// ---------- Footer identity (reads the same profile localStorage as profile.js) ----------
+
+function getStoredProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function footerInitials(name) {
+  if (!name) return 'N';
+  const parts = name.trim().split(/\s+/);
+  return parts.length > 1
+    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    : parts[0][0].toUpperCase();
+}
+
+function escapeSidebarText(text) {
+  const div = document.createElement('div');
+  div.textContent = text == null ? '' : text;
+  return div.innerHTML;
+}
+
+function footerInnerHtml() {
+  const profile = getStoredProfile();
+  const name = profile && profile.full_name ? profile.full_name : 'Nokia User';
+  const initials = profile && profile.full_name ? footerInitials(profile.full_name) : 'N';
+  return `
+    <div class="app-footer-avatar">${escapeSidebarText(initials)}</div>
+    <div class="app-footer-user">
+      <div class="app-footer-name">${escapeSidebarText(name)}</div>
+      <div class="app-footer-status"><span class="app-footer-dot"></span>Connected</div>
+    </div>`;
+}
+
+/**
+ * Re-reads the profile from localStorage and updates just the footer,
+ * without re-rendering the whole sidebar. Called by profile.js right
+ * after a save, so the sidebar name/avatar update immediately on the
+ * Profile page itself (same-tab localStorage writes don't fire a
+ * 'storage' event, so this can't rely on that alone).
+ */
+function refreshFooter() {
+  const footerEl = document.getElementById('sidebar-footer-inner');
+  if (footerEl) footerEl.innerHTML = footerInnerHtml();
+}
+
+// Cross-tab: if the profile is edited in another tab, this DOES fire,
+// so pick it up here too.
+window.addEventListener('storage', (e) => {
+  if (e.key === PROFILE_STORAGE_KEY) refreshFooter();
+});
+
 function navItemHtml(item, activeKey) {
   const isActive = item.key === activeKey;
   return `
@@ -106,6 +186,32 @@ function lockCardHtml(progress) {
     </div>`;
 }
 
+/**
+ * Updates just the New Chat button's enabled/disabled state and click
+ * handler based on the given progress payload. Shared by renderSidebar()
+ * (initial render) and refreshStatus() (live updates) so the button's
+ * behavior never drifts out of sync between the two.
+ */
+function updateNewChatButton(progress, activeKey) {
+  const newChatBtn = document.getElementById('sidebar-new-chat-btn');
+  if (!newChatBtn) return;
+
+  if (progress && progress.complete) {
+    newChatBtn.disabled = false;
+    newChatBtn.title = '';
+    newChatBtn.onclick = () => {
+      if (activeKey === 'chat' && typeof window.startNewChat === 'function') {
+        window.startNewChat();
+      } else {
+        window.location.href = 'chatbot.html';
+      }
+    };
+  } else {
+    newChatBtn.disabled = true;
+    newChatBtn.title = 'Complete the questionnaire to unlock New Chat';
+  }
+}
+
 async function renderSidebar(activeKey) {
   const root = document.getElementById('sidebar-root');
   if (!root) return;
@@ -131,36 +237,41 @@ async function renderSidebar(activeKey) {
         </div>
       </div>
 
-      <div class="app-sidebar-footer">
-        <div class="app-footer-avatar">N</div>
-        <div class="app-footer-user">
-          <div class="app-footer-name">Nokia User</div>
-          <div class="app-footer-status"><span class="app-footer-dot"></span>Connected</div>
-        </div>
-      </div>
+      <div class="app-sidebar-footer" id="sidebar-footer-inner">${footerInnerHtml()}</div>
     </aside>`;
+
+  // Remember which nav key this sidebar was rendered with, so a later
+  // refreshStatus() call (which takes no arguments — see questionnaire.js)
+  // can still wire the New Chat button's click behavior correctly.
+  root.dataset.activeKey = activeKey || '';
 
   const progress = await fetchActiveProgress();
   const statusEl = document.getElementById('sidebar-status-card');
   if (statusEl) statusEl.innerHTML = lockCardHtml(progress);
 
-  const newChatBtn = document.getElementById('sidebar-new-chat-btn');
-  if (newChatBtn) {
-    if (progress && progress.complete) {
-      newChatBtn.disabled = false;
-      newChatBtn.title = '';
-      newChatBtn.onclick = () => {
-        if (activeKey === 'chat' && typeof window.startNewChat === 'function') {
-          window.startNewChat();
-        } else {
-          window.location.href = 'chatbot.html';
-        }
-      };
-    } else {
-      newChatBtn.disabled = true;
-      newChatBtn.title = 'Complete the questionnaire to unlock New Chat';
-    }
-  }
+  updateNewChatButton(progress, activeKey);
+}
+
+/**
+ * Re-fetches progress for the active report and re-renders just the
+ * status card + New Chat button, without touching the rest of the
+ * sidebar. This is what questionnaire.js calls after every autosave
+ * and every step save (see refreshProgress() in js/questionnaire.js) —
+ * previously this function didn't exist, so those calls were silent
+ * no-ops and the sidebar's "X / 51 answered so far" card only ever
+ * reflected whatever was true at the moment the page first loaded.
+ */
+async function refreshStatus() {
+  const root = document.getElementById('sidebar-root');
+  if (!root) return; // sidebar not mounted on this page
+
+  const activeKey = root.dataset.activeKey || '';
+  const progress = await fetchActiveProgress();
+
+  const statusEl = document.getElementById('sidebar-status-card');
+  if (statusEl) statusEl.innerHTML = lockCardHtml(progress);
+
+  updateNewChatButton(progress, activeKey);
 }
 
 window.NokiaSidebar = {
@@ -169,4 +280,6 @@ window.NokiaSidebar = {
   setActiveReport,
   clearActiveReport,
   fetchActiveProgress,
+  refreshFooter,
+  refreshStatus,
 };

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LDD Questionnaire - Nokia ABC Testing Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/app-shell.css">
+<link rel="stylesheet" href="css/questionnaire.css">
+</head>
+<body>
+
+<div class="app-shell-layout">
+  <div id="sidebar-root"></div>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="app-topbar-brand">
+        <div class="app-topbar-logo">NOKIA</div>
+        <div>
+          <div class="app-topbar-title">ABC Testing Assistant <span class="app-version-badge">v1.0</span></div>
+          <div class="app-topbar-sub">Powered by Llama 3.2 &bull; Running on LM Studio</div>
+        </div>
+      </div>
+      <div class="app-topbar-actions">
+        <div class="app-connected-badge"><span class="dot"></span>Connected</div>
+        <button class="app-generate-btn" id="topbar-generate-btn">Generate LDD Report</button>
+      </div>
+    </header>
+
+    <main class="app-page q-page">
+
+      <div class="q-header">
+        <div class="q-header-icon">📋</div>
+        <div class="q-header-copy">
+          <h1>LDD Report Questionnaire <span class="q-report-name" id="q-report-name"></span></h1>
+          <p>Answer all <span class="q-total-inline">51</span> questions to unlock AI Chat. Your progress is saved automatically.</p>
+        </div>
+        <div class="q-header-progress">
+          <div class="q-header-progress-label" id="q-range-label">Questions 1 - 1 of 51</div>
+          <div class="q-header-progress-bar">
+            <div class="q-header-progress-fill" id="q-range-fill"></div>
+          </div>
+          <div class="q-header-progress-pct" id="q-range-pct">0% Completed</div>
+        </div>
+        <button class="q-exit-btn" id="q-exit-btn" title="Save and return to Reports">✕ Exit</button>
+      </div>
+
+      <div class="q-tabbar" id="q-tabbar"></div>
+
+      <!-- ===== FORM MODE ===== -->
+      <section id="q-form-mode">
+        <div class="q-card-grid" id="q-card-grid"></div>
+
+        <div class="q-footer-row">
+          <button class="q-nav-btn" id="q-prev-btn">← Previous</button>
+          <div class="q-footer-spacer"></div>
+          <button class="q-nav-btn primary" id="q-save-btn">Save &amp; Continue</button>
+        </div>
+
+        <div class="q-mandatory-banner">
+          <span class="q-mandatory-icon">ℹ️</span>
+          <div>
+            <strong>Mandatory Requirement</strong>
+            <p>You must complete all <span class="q-total-inline">51</span> questions to unlock AI Chat. You can leave anytime and continue later — already-completed tabs are saved automatically.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== REVIEW MODE ===== -->
+      <section id="q-review-mode" style="display:none;">
+        <div class="q-review-head">
+          <h2>Review Your Answers</h2>
+          <p>Check everything below before submitting. You can edit any section before you confirm.</p>
+        </div>
+        <div id="q-review-list"></div>
+
+        <div class="q-footer-row">
+          <button class="q-nav-btn" id="q-review-back-btn">← Back to last tab</button>
+          <div class="q-footer-spacer"></div>
+          <button class="q-nav-btn primary" id="q-submit-btn">✓ Submit Questionnaire</button>
+        </div>
+      </section>
+
+      <!-- ===== DONE MODE ===== -->
+      <section id="q-done-mode" class="q-done-mode" style="display:none;">
+        <div class="q-done-icon">✅</div>
+        <h2>Questionnaire Complete</h2>
+        <p>All <span class="q-total-inline">51</span> questions have been submitted. AI Chat is now unlocked for this report.</p>
+        <div class="q-done-actions">
+          <a class="app-primary-btn" id="q-done-chat-btn" href="chatbot.html">Go to AI Chat</a>
+          <a class="app-outline-btn" href="reports.html">Back to Reports</a>
+        </div>
+      </section>
+
+      <div class="q-loading-state" id="q-loading-state">Loading your questionnaire...</div>
+      <div class="q-error-state" id="q-error-state" style="display:none;"></div>
+
+    </main>
+  </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/questionnaire.js"></script>
+</body>
+</html>

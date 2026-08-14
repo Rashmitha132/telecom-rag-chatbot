@@ -1,0 +1,321 @@
+/* css/questionnaire.css
+   Styles for questionnaire.html: numbered card grid, sequential tab bar,
+   review-before-submit list, and the completion screen.
+   Depends on css/app-shell.css + css/sidebar.css being loaded first. */
+
+/* Fixed sidebar layout offset (same as reports.css / chatbot.css) */
+.app-main {
+  margin-left: 260px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.app-page.q-page {
+  flex: 1;
+  overflow-y: auto;
+  max-height: calc(100vh - 80px);
+}
+@media (max-width: 840px) {
+  .app-main { margin-left: 0; }
+  .app-page.q-page { max-height: 100vh; }
+}
+
+/* ---------- Header ---------- */
+.q-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 18px;
+  align-items: center;
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+.q-report-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nokia-blue);
+  background: var(--nokia-blue-pale);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.q-exit-btn {
+  align-self: center;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: white;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.q-exit-btn:hover { background: #fef2f2; border-color: rgba(217,45,32,0.3); color: #d92d20; }
+@media (max-width: 1100px) {
+  .q-header { grid-template-columns: 1fr; }
+  .q-exit-btn { justify-self: start; }
+}
+.q-header-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  background: var(--nokia-blue-pale);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+.q-header-copy h1 { font-size: 20px; margin: 0 0 4px; }
+.q-header-copy p { font-size: 13px; color: var(--text-muted); margin: 0; }
+
+.q-header-progress { min-width: 220px; text-align: right; }
+.q-header-progress-label { font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.q-header-progress-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.q-header-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2b5ff0, #6c4bf4);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.q-header-progress-pct { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+
+/* ---------- Sequential tab bar ---------- */
+.q-tabbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.q-tab {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: white;
+  color: var(--text-light);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: not-allowed;
+}
+.q-tab.reached {
+  cursor: pointer;
+  color: var(--nokia-blue);
+  border-color: var(--nokia-blue);
+  background: var(--nokia-blue-pale);
+}
+.q-tab.completed {
+  color: white;
+  background: var(--green);
+  border-color: var(--green);
+}
+.q-tab.current {
+  color: white;
+  background: var(--nokia-blue);
+  border-color: var(--nokia-blue);
+  box-shadow: 0 0 0 3px rgba(18,65,145,0.18);
+}
+
+/* ---------- Card grid ---------- */
+.q-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 20px;
+}
+.q-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 16px 18px;
+}
+.q-card-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.q-card-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--nokia-blue-pale);
+  color: var(--nokia-blue);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.q-card input[type="text"],
+.q-card input[type="number"],
+.q-card select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #f8faff;
+  font-size: 13px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  color: var(--text);
+  outline: none;
+}
+.q-card input:focus, .q-card select:focus { border-color: var(--nokia-blue); background: white; }
+.q-card.invalid input, .q-card.invalid select { border-color: #d92d20; background: #fef2f2; }
+
+.q-radio-row { display: flex; gap: 18px; padding-top: 4px; }
+.q-radio-option { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); cursor: pointer; }
+.q-radio-option input { width: auto; }
+
+/* ---------- Footer nav ---------- */
+.q-footer-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.q-footer-spacer { flex: 1; }
+.q-nav-btn {
+  padding: 11px 20px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: white;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.q-nav-btn:hover:not(:disabled) { background: #f8faff; }
+.q-nav-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.q-nav-btn.primary {
+  border: none;
+  background: var(--nokia-blue-dark);
+  color: white;
+}
+.q-nav-btn.primary:hover:not(:disabled) { background: #08245a; }
+
+.q-mandatory-banner {
+  display: flex;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #eef4ff;
+  border: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.q-mandatory-icon { font-size: 16px; }
+.q-mandatory-banner strong { font-size: 13px; color: var(--text); }
+.q-mandatory-banner p { font-size: 12.5px; color: var(--text-muted); margin: 3px 0 0; line-height: 1.5; }
+
+/* ---------- Review mode ---------- */
+.q-review-head { margin-bottom: 16px; }
+.q-review-head h2 { font-size: 19px; margin: 0 0 4px; }
+.q-review-head p { font-size: 13px; color: var(--text-muted); margin: 0; }
+
+.q-review-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+.q-review-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.q-review-section-title { font-size: 14px; font-weight: 700; color: var(--text); }
+.q-review-edit-btn {
+  border: 1px solid var(--nokia-blue);
+  background: white;
+  color: var(--nokia-blue);
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.q-review-edit-btn:hover { background: var(--nokia-blue-pale); }
+
+.q-review-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.q-review-row:last-child { border-bottom: none; }
+.q-review-row-q { color: var(--text-muted); }
+.q-review-row-a { font-weight: 600; color: var(--text); text-align: right; }
+
+/* ---------- Done mode ---------- */
+.q-done-mode {
+  text-align: center;
+  padding: 60px 32px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.q-done-icon { font-size: 44px; margin-bottom: 12px; }
+.q-done-mode h2 { font-size: 21px; margin: 0 0 8px; }
+.q-done-mode p { font-size: 13.5px; color: var(--text-muted); margin: 0 0 20px; }
+.q-done-actions { display: flex; gap: 10px; justify-content: center; }
+
+/* ---------- Loading / error ---------- */
+.q-loading-state, .q-error-state {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  font-size: 13.5px;
+}
+.q-error-state { color: #d92d20; border-color: rgba(217,45,32,0.3); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .q-card-grid { grid-template-columns: repeat(2, 1fr); }
+  .q-header { grid-template-columns: 1fr; text-align: left; }
+  .q-header-progress { text-align: left; }
+}
+@media (max-width: 700px) {
+  .q-card-grid { grid-template-columns: 1fr; }
+  .q-review-row { flex-direction: column; gap: 2px; }
+  .q-review-row-a { text-align: left; }
+}
+
+/* Add to css/questionnaire.css.
+   Styles the live "needs a letter" hint shown on text-type fields
+   (separate from .q-card-error, which is the red submit-time error). */
+.q-card-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #b45309; /* amber, distinct from the red .q-card-error */
+}
+
+/* Add to css/questionnaire.css. */
+
+/* While a field's autosave request is in flight (brief — fires on blur). */
+.q-card.saving {
+  opacity: 0.7;
+}
+
+/* Brief green flash confirming a field's autosave landed successfully.
+   Class is added by markFieldSaved() and auto-removed ~1.2s later. */
+.q-card.saved {
+  box-shadow: 0 0 0 1px #16a34a inset;
+  transition: box-shadow 0.2s ease;
+}

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile - Nokia ABC Testing Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/app-shell.css">
+<link rel="stylesheet" href="css/profile.css">
+</head>
+<body>
+
+<div class="app-shell-layout">
+  <div id="sidebar-root"></div>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="app-topbar-brand">
+        <div class="app-topbar-logo">NOKIA</div>
+        <div>
+          <div class="app-topbar-title">ABC Testing Assistant <span class="app-version-badge">v1.0</span></div>
+          <div class="app-topbar-sub">Powered by Llama 3.2 &bull; Running on LM Studio</div>
+        </div>
+      </div>
+      <div class="app-topbar-actions">
+        <div class="app-connected-badge"><span class="dot"></span>Connected</div>
+        <button class="app-generate-btn" id="topbar-generate-btn">Generate LDD Report</button>
+      </div>
+    </header>
+
+    <main class="app-page">
+      <div class="app-page-head">
+        <div>
+          <h1>Profile</h1>
+          <p>Manage your account information and active workspace.</p>
+        </div>
+      </div>
+
+      <div id="profile-content">
+
+        <!-- Identity card -->
+        <section class="profile-card identity-card">
+          <div class="identity-avatar-wrap">
+            <div class="identity-avatar" id="profile-avatar">?</div>
+          </div>
+          <div class="identity-main">
+            <h2 id="profile-name">Add your name</h2>
+            <div class="identity-email" id="profile-email">Add your email</div>
+          </div>
+          <button class="app-outline-btn identity-edit-btn" id="scroll-to-edit-btn">✎ Edit Profile</button>
+        </section>
+
+        <div class="profile-two-col">
+          <!-- Personal Information (inline editable form) -->
+          <section class="profile-card">
+            <h3>👤 Personal Information</h3>
+
+            <label class="pform-label" for="pf-full-name">Full Name</label>
+            <input class="pform-input" id="pf-full-name" type="text" placeholder="Your full name">
+            <div class="pform-error" id="err-full-name">Full name can only contain letters and spaces.</div>
+
+            <label class="pform-label" for="pf-email">Email Address</label>
+            <input class="pform-input" id="pf-email" type="email" placeholder="you@example.com">
+            <div class="pform-error" id="err-email">Enter a valid email address.</div>
+
+            <label class="pform-label" for="pf-role">Role</label>
+            <select class="pform-input" id="pf-role">
+              <option value="">Select a role</option>
+              <option>Student</option>
+              <option>Test Engineer</option>
+              <option>Developer</option>
+              <option>Administrator</option>
+              <option>Other</option>
+            </select>
+
+            <div class="pform-save-row">
+              <button class="app-primary-btn small pform-save-btn" id="save-profile-btn">Save Changes</button>
+              <span class="pform-saved-note" id="pform-saved-note">Saved ✓</span>
+            </div>
+          </section>
+
+          <!-- Account Information (real data only) -->
+          <section class="profile-card">
+            <h3>ℹ️ Account Information</h3>
+            <div class="info-rows" id="account-info-rows">
+              <!-- filled by profile.js -->
+            </div>
+          </section>
+        </div>
+
+        <!-- Current LDD Workspace -->
+        <section class="profile-card workspace-card">
+          <h3>📁 Current LDD Workspace</h3>
+          <div id="workspace-content">
+            <!-- filled by profile.js -->
+          </div>
+        </section>
+
+        <!-- Account actions -->
+        <section class="profile-card">
+          <h3>🛡️ Account</h3>
+          <div class="account-row" id="change-password-row">
+            <div class="account-row-icon key">🔑</div>
+            <div class="account-row-text">
+              <div class="account-row-title">Change Password</div>
+              <div class="account-row-sub">Update your account password</div>
+            </div>
+            <span class="account-row-chevron">›</span>
+          </div>
+          <div class="account-row danger" id="sign-out-row">
+            <div class="account-row-icon signout">↪</div>
+            <div class="account-row-text">
+              <div class="account-row-title">Sign Out</div>
+              <div class="account-row-sub">Clear your locally saved profile from this browser</div>
+            </div>
+            <span class="account-row-chevron">›</span>
+          </div>
+          <div class="account-row-note" id="change-password-note" style="display:none;">
+            There's no account/password system connected yet — this app currently stores your profile locally in this browser only.
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Sign out confirmation modal -->
+<div class="modal-overlay" id="signout-modal">
+  <div class="confirm-modal">
+    <div class="confirm-title">Sign Out?</div>
+    <p style="font-size:13.5px; color:var(--text-muted); margin:0;">
+      This clears your profile details saved in this browser (name, email, role, preferences). This cannot be undone.
+    </p>
+    <div class="confirm-actions" style="margin-top:18px;">
+      <button class="confirm-btn secondary" onclick="closeSignOutModal()">Cancel</button>
+      <button class="confirm-btn" style="background:#dc2626; color:white;" onclick="confirmSignOut()">Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/profile.js"></script>
+<script>
+  NokiaSidebar.renderSidebar('profile');
+</script>
+</body>
+</html>

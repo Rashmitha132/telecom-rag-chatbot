@@ -13,6 +13,7 @@ import re
 import time
 import uuid
 import os
+from datetime import datetime
 os.environ["HF_HUB_OFFLINE"] = "1"
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -30,6 +31,7 @@ from questionnaire import (
     SUBSCRIBER_COUNT_FIELD, RESOURCE_POD_COUNT_FIELD,
     SUBNET_MAX, IPASSIGN_MAX, ACCESS_MAX, SUBSCRIBER_MAX,
 )
+from field_validation import validate_field, get_field_type
 from generate_report import generate as generate_report, fetch_latest_answers
 from fastapi.responses import FileResponse
 
@@ -132,6 +134,92 @@ def feedback(request: FeedbackRequest, db: Session = Depends(get_db)):
     return {"status": "saved", "feedback_id": entry.id}
 
 
+def _to_utc_iso(dt):
+    """
+    Serializes a datetime for JSON responses, always as an explicit UTC
+    ISO 8601 string (trailing 'Z').
+
+    Every timestamp column here is written with datetime.utcnow(), which
+    produces a naive datetime — no timezone attached. Calling
+    .isoformat() directly on that gives a string like
+    "2026-08-13T02:55:00" with NO timezone marker, so when the browser
+    parses it with `new Date(...)`, it wrongly assumes that's already
+    local time and displays it unconverted — e.g. showing 02:55 to a
+    user in IST (UTC+5:30) who's actually looking at their screen at
+    08:25 local. Appending 'Z' here fixes that: the browser then
+    correctly treats it as UTC and converts to the viewer's local time
+    automatically wherever the frontend uses `new Date(iso)`.
+    """
+    if dt is None:
+        return None
+    return dt.isoformat() + "Z"
+
+
+# ---------------------------------------------------------------------------
+# CONVERSATION HISTORY (History page)
+# ---------------------------------------------------------------------------
+# Groups the existing chat_history rows by session_id into one summary
+# card per conversation, matching the exact shape js/history.js already
+# expects (see the endpoint spec comment at the bottom of that file). No
+# new tables — this reads chat_history + ldd_reports only, and never
+# writes anything.
+
+def _title_from_question(question: str) -> str:
+    """Same heuristic the old frontend's chatTitleFrom() used: the first
+    ~50 characters of the session's first user message, cleaned up into
+    a short label. Falls back to a generic label if there's no question
+    yet (shouldn't normally happen, since a session only exists once a
+    user message has been sent)."""
+    text = re.sub(r"\s+", " ", (question or "").strip())
+    if not text:
+        return "Conversation"
+    if len(text) > 50:
+        text = text[:50].rsplit(" ", 1)[0] + "…"
+    return text[0].upper() + text[1:]
+
+
+@app.get("/conversations")
+def list_conversations(db: Session = Depends(get_db)):
+    rows = (
+        db.query(ChatHistory)
+        .order_by(ChatHistory.session_id, ChatHistory.created_at.asc())
+        .all()
+    )
+
+    sessions: dict[str, dict] = {}
+    for row in rows:
+        bucket = sessions.setdefault(row.session_id, {
+            "first_question": None,
+            "last_message_at": None,
+            "message_count": 0,
+        })
+        bucket["message_count"] += 1
+        if row.role == "user" and bucket["first_question"] is None:
+            bucket["first_question"] = row.message
+        if bucket["last_message_at"] is None or row.created_at > bucket["last_message_at"]:
+            bucket["last_message_at"] = row.created_at
+
+    # session_id -> report name, since session_id is the shared identity
+    # between chat_history and ldd_reports.
+    report_names = {r.session_id: r.name for r in db.query(LddReport).all()}
+
+    conversations = []
+    for session_id, data in sessions.items():
+        question = data["first_question"] or ""
+        report_name = report_names.get(session_id)
+        conversations.append({
+            "session_id": session_id,
+            "title": _title_from_question(question),
+            "question": question,
+            "report_name": f"{report_name}.xlsx" if report_name else None,
+            "last_message_at": _to_utc_iso(data["last_message_at"]),
+            "message_count": data["message_count"],
+        })
+
+    conversations.sort(key=lambda c: c["last_message_at"] or "", reverse=True)
+    return conversations
+
+
 # ---------------------------------------------------------------------------
 # LDD REPORTS (multi-report support)
 # ---------------------------------------------------------------------------
@@ -145,8 +233,8 @@ def _serialize_report(report: LddReport) -> dict:
         "session_id": report.session_id,
         "name": report.name,
         "status": report.status,
-        "created_at": report.created_at.isoformat() if report.created_at else None,
-        "updated_at": report.updated_at.isoformat() if report.updated_at else None,
+        "created_at": _to_utc_iso(report.created_at),
+        "updated_at": _to_utc_iso(report.updated_at),
     }
 
 
@@ -233,11 +321,23 @@ def is_valid_field_name(name: str) -> bool:
 def _group_into_steps(field_list, section_override=None):
     """Groups a flat list of field dicts into steps by their 'section'
     value, preserving order. Consecutive fields with the same section
-    become one step (one chat bubble)."""
+    become one step (one chat bubble).
+
+    Also stamps every field with `input_type`, sourced from
+    field_validation.get_field_type() — this is what the frontend uses
+    to decide which keystroke/paste filter to attach to each <input>
+    (numeric / ip / alphanumeric / text). field_validation.py stays the
+    single source of truth: change a field's type there and both the
+    backend's /questionnaire/submit check AND the frontend's live
+    filtering pick it up automatically, with nothing to keep in sync
+    manually.
+    """
     steps = []
     current_section = None
     current_fields = []
     for f in field_list:
+        f = dict(f)
+        f.setdefault("input_type", get_field_type(f["name"]))
         section = section_override or f["section"]
         if section != current_section:
             if current_fields:
@@ -258,7 +358,7 @@ def _control_step(control_field: str):
         "label": label,
         "section": label,
         "required": True,
-        "input_type": "number",
+        "input_type": "numeric",
         "min": 0,
         "max": max_value,  # None means uncapped (PODs)
     }
@@ -317,31 +417,87 @@ def get_questionnaire():
 
 
 @app.get("/questionnaire/next")
-def get_next_step(session_id: str, db: Session = Depends(get_db)):
+def get_next_step(session_id: str, step_index: int | None = None, db: Session = Depends(get_db)):
     """
-    Returns the next unanswered step (one chat bubble's worth of
-    questions) for this session, or {"done": true} once everything is
-    answered. Call this again after each /questionnaire/submit to get the
-    following step — total_steps can change as count questions get
-    answered, since that's when dynamic sections appear.
+    Returns a step's worth of questions for this session, or
+    {"done": true} once everything is answered.
+
+    Two modes:
+      - step_index omitted (default): returns the next UNANSWERED step,
+        as before. Call this again after each /questionnaire/submit to
+        advance — total_steps can change as count questions get
+        answered, since that's when dynamic sections appear.
+      - step_index provided: returns that exact step from the current
+        plan, regardless of whether it's already been answered. This is
+        what lets the frontend jump backward (Previous button, tab bar,
+        Review > Edit) to a step that isn't the "next" one.
+
+        Before this, there was no way to ask for anything but the
+        next-unanswered step. That meant if the frontend's local
+        stepCache didn't already have an earlier step's field
+        definitions cached (e.g. after a page reload, when only the
+        in-progress step gets fetched), clicking "Previous" would fall
+        back to calling this endpoint — which had no way to honor the
+        requested step and just returned the SAME next-unanswered step
+        again. Previous looked broken because it silently re-rendered
+        the step you were already on instead of going back.
+
+    Each field in the response carries a `value` key with whatever's
+    already been saved for it (empty string if nothing saved yet).
     """
     answers = fetch_latest_answers(session_id)
     plan = build_plan(answers)
     total_steps = len(plan)
 
+    if step_index is not None:
+        if step_index < 0 or step_index >= total_steps:
+            return {"done": True, "total_steps": total_steps}
+        step = plan[step_index]
+        fields_with_values = [
+            {**f, "value": answers.get(f["name"], "")}
+            for f in step["fields"]
+        ]
+        return {
+            "done": False,
+            "step_index": step_index,
+            "total_steps": total_steps,
+            "section": step["section"],
+            "type": step["type"],
+            "fields": fields_with_values,
+        }
+
     for idx, step in enumerate(plan):
         unanswered = [f for f in step["fields"] if f["name"] not in answers]
         if unanswered:
+            fields_with_values = [
+                {**f, "value": answers.get(f["name"], "")}
+                for f in step["fields"]
+            ]
             return {
                 "done": False,
                 "step_index": idx,
                 "total_steps": total_steps,
                 "section": step["section"],
                 "type": step["type"],
-                "fields": step["fields"],
+                "fields": fields_with_values,
             }
 
     return {"done": True, "total_steps": total_steps}
+
+
+@app.get("/questionnaire/answers")
+def get_questionnaire_answers(session_id: str, db: Session = Depends(get_db)):
+    """
+    Returns every saved answer for this session as a flat
+    {field_name: value} dict, regardless of which step it belongs to.
+
+    Used by the frontend to prefill ANY step (not just the current
+    in-progress one) after a page reload — e.g. so clicking "Previous"
+    or re-opening a report from Reports still shows earlier completed
+    tabs with their saved values instead of blank inputs.
+    """
+    answers = fetch_latest_answers(session_id)
+    return {"session_id": session_id, "answers": answers}
 
 
 @app.get("/questionnaire/progress")
@@ -376,7 +532,7 @@ def get_questionnaire_progress(session_id: str, db: Session = Depends(get_db)):
         "total": GATE_TOTAL,
         "complete": is_complete,
         "last_field": last_entry.field_name if last_entry else None,
-        "last_saved_at": last_entry.changed_at.isoformat() if last_entry else None,
+        "last_saved_at": _to_utc_iso(last_entry.changed_at) if last_entry else None,
     }
 
 
@@ -388,10 +544,17 @@ class QuestionnaireSubmission(BaseModel):
 @app.post("/questionnaire/submit")
 def submit_questionnaire(request: QuestionnaireSubmission, db: Session = Depends(get_db)):
     saved_fields = []
-    rejected_fields = []
+    rejected_fields = []   # unrecognized field NAMES (not part of the schema)
+    invalid_fields = {}    # recognized field names whose VALUE failed type validation
+
     for field_name, new_value in request.answers.items():
         if not is_valid_field_name(field_name):
             rejected_fields.append(field_name)
+            continue
+
+        is_valid, error_message = validate_field(field_name, new_value)
+        if not is_valid:
+            invalid_fields[field_name] = error_message
             continue
 
         previous = (
@@ -413,8 +576,24 @@ def submit_questionnaire(request: QuestionnaireSubmission, db: Session = Depends
         ))
         saved_fields.append(field_name)
 
+    if saved_fields:
+        # Previously, LddReport.updated_at only changed when
+        # get_questionnaire_progress() flipped status to "completed" —
+        # so the Reports page's "Last updated" timestamp stayed frozen
+        # the entire time someone was actually answering questions.
+        # Touch it here on every successful save instead, so it tracks
+        # real progress, not just full completion.
+        report = db.query(LddReport).filter(LddReport.session_id == request.session_id).first()
+        if report:
+            report.updated_at = datetime.utcnow()
+
     db.commit()
-    return {"status": "saved", "fields_saved": saved_fields, "fields_rejected": rejected_fields}
+    return {
+        "status": "saved",
+        "fields_saved": saved_fields,
+        "fields_rejected": rejected_fields,
+        "fields_invalid": invalid_fields,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -437,7 +616,7 @@ def _serialize_additional_question(entry: AdditionalQuestion) -> dict:
         "session_id": entry.session_id,
         "question": entry.question,
         "answer": entry.answer,
-        "created_at": entry.created_at.isoformat() if entry.created_at else None,
+        "created_at": _to_utc_iso(entry.created_at),
     }
 
 

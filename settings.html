@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings - Nokia ABC Testing Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/app-shell.css">
+<link rel="stylesheet" href="css/settings.css">
+</head>
+<body>
+
+<div class="app-shell-layout">
+  <div id="sidebar-root"></div>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="app-topbar-brand">
+        <div class="app-topbar-logo">NOKIA</div>
+        <div>
+          <div class="app-topbar-title">ABC Testing Assistant <span class="app-version-badge">v1.0</span></div>
+          <div class="app-topbar-sub">Powered by Llama 3.2 &bull; Running on LM Studio</div>
+        </div>
+      </div>
+      <div class="app-topbar-actions">
+        <div class="app-connected-badge"><span class="dot"></span>Connected</div>
+        <button class="app-generate-btn" id="topbar-generate-btn">Generate LDD Report</button>
+      </div>
+    </header>
+
+    <main class="app-page">
+      <div class="app-page-head">
+        <div>
+          <h1>Settings</h1>
+          <p>Manage your assistant, report and application preferences.</p>
+        </div>
+      </div>
+
+      <!-- Row 1: AI Assistant / LDD Report Settings -->
+      <div class="settings-grid">
+
+        <section class="settings-card" id="settings-ai-assistant-card">
+          <div class="settings-card-head">
+            <div class="settings-card-icon purple" id="settings-robot-icon"></div>
+            <div>
+              <h2>AI Assistant</h2>
+              <p>Configure the AI model and response behavior.</p>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text"><span class="settings-row-label">AI Model</span></div>
+            <div class="settings-row-control">
+              <select class="settings-field-select" id="settings-ai-model-select">
+                <option value="Llama 3.2">Llama 3.2</option>
+                <option value="Llama 3.1">Llama 3.1</option>
+                <option value="Mistral 7B">Mistral 7B</option>
+                <option value="Qwen 2.5">Qwen 2.5</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text"><span class="settings-row-label">AI Runtime</span></div>
+            <div class="settings-row-control">
+              <div class="settings-static-field">
+                <span>LM Studio</span>
+                <span class="settings-connected-dot">Connected</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text"><span class="settings-row-label">Response Style</span></div>
+            <div class="settings-row-control">
+              <div class="settings-radio-group" id="settings-response-style-group">
+                <label class="settings-radio"><input type="radio" name="settings-response-style" value="concise"><span>Concise</span></label>
+                <label class="settings-radio"><input type="radio" name="settings-response-style" value="balanced"><span>Balanced</span></label>
+                <label class="settings-radio"><input type="radio" name="settings-response-style" value="detailed"><span>Detailed</span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text"><span class="settings-row-label">Temperature</span></div>
+            <div class="settings-row-control" style="flex: 1; max-width: 320px;">
+              <div class="settings-slider-row">
+                <input type="range" class="settings-slider" id="settings-temperature-slider" min="0" max="1" step="0.1" value="0.7">
+                <input type="text" class="settings-slider-value" id="settings-temperature-value" value="0.7" inputmode="decimal">
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-checkbox-row">
+            <input type="checkbox" id="settings-use-ldd-source">
+            <div class="settings-checkbox-text">
+              <label for="settings-use-ldd-source">Use LDD Report as knowledge source</label>
+              <p>Answers will be generated using your LDD report data.</p>
+            </div>
+          </div>
+          <div class="settings-checkbox-row">
+            <input type="checkbox" id="settings-use-additional-info">
+            <div class="settings-checkbox-text">
+              <label for="settings-use-additional-info">Use Additional User Information</label>
+              <p>Include additional user Q&amp;A in AI responses.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-card">
+          <div class="settings-card-head">
+            <div class="settings-card-icon green" id="settings-doc-icon"></div>
+            <div>
+              <h2>LDD Report Settings</h2>
+              <p>Manage how your report data is saved and updated.</p>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Auto-save responses</div>
+              <div class="settings-row-sub">Automatically save your questionnaire responses.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-autosave-responses"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Auto-save interval</div>
+              <div class="settings-row-sub">How frequently responses are saved.</div>
+            </div>
+            <div class="settings-row-control">
+              <select class="settings-field-select small" id="settings-autosave-interval">
+                <option value="realtime">Real-time</option>
+                <option value="30s">Every 30 seconds</option>
+                <option value="1m">Every minute</option>
+                <option value="5m">Every 5 minutes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Save questionnaire responses</div>
+              <div class="settings-row-sub">Save all 128 questionnaire answers in the report.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-save-questionnaire"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Save additional user Q&amp;A</div>
+              <div class="settings-row-sub">Save additional questions and answers in the report.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-save-additional-qa"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Include AI chat history in report</div>
+              <div class="settings-row-sub">Add AI conversations to the report for future reference.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-include-chat-history"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Row 2: Chat Settings / Notifications -->
+      <div class="settings-grid settings-grid-3">
+
+        <section class="settings-card">
+          <div class="settings-card-head">
+            <div class="settings-card-icon blue" id="settings-chat-icon"></div>
+            <div>
+              <h2>Chat Settings</h2>
+              <p>Customize your chat experience.</p>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Show suggested questions</div>
+              <div class="settings-row-sub">Display suggested questions in the chat.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-show-suggested"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Show report context</div>
+              <div class="settings-row-sub">Show active report context in the chat header.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-show-report-context"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Show timestamps</div>
+              <div class="settings-row-sub">Display timestamps for messages.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-show-timestamps"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Enter key to send</div>
+              <div class="settings-row-sub">Press Enter to send messages.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-enter-to-send"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Clear current conversation</div>
+              <div class="settings-row-sub">This will clear the messages in the current chat.</div>
+            </div>
+            <div class="settings-row-control">
+              <button class="settings-btn-outline danger" id="settings-clear-chat-btn" type="button"></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-card">
+          <div class="settings-card-head">
+            <div class="settings-card-icon amber" id="settings-bell-icon"></div>
+            <div>
+              <h2>Notifications</h2>
+              <p>Manage application notifications.</p>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Questionnaire auto-save</div>
+              <div class="settings-row-sub">Get notified when responses are auto-saved.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-notify-autosave"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Report generated</div>
+              <div class="settings-row-sub">Get notified when a report is generated.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-notify-generated"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Report updated</div>
+              <div class="settings-row-sub">Get notified when the report is updated.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="settings-toggle"><input type="checkbox" id="settings-notify-updated"><span class="settings-toggle-track"></span></label>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Row 3: Data & Privacy -->
+      <div class="settings-grid-full">
+        <section class="settings-card">
+          <div class="settings-card-head">
+            <div class="settings-card-icon green" id="settings-shield-icon"></div>
+            <div>
+              <h2>Data &amp; Privacy</h2>
+              <p>Manage your data and privacy preferences.</p>
+            </div>
+            <div class="settings-card-head-actions">
+              <button class="settings-btn-outline accent" id="settings-view-data-btn" type="button"></button>
+              <button class="settings-btn-outline danger" id="settings-clear-report-btn" type="button"></button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Storage Location</div>
+              <div class="settings-row-sub">Your data is stored locally/connected storage.</div>
+            </div>
+            <div class="settings-row-control">
+              <span class="settings-storage-badge">Local / Connected Storage</span>
+            </div>
+          </div>
+
+          <div class="settings-privacy-note" id="settings-privacy-note"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Confirm modal (Clear Chat / Clear Report Data) -->
+<div class="modal-overlay" id="settings-confirm-modal">
+  <div class="confirm-modal">
+    <div class="confirm-title" id="settings-confirm-title">Are you sure?</div>
+    <div class="confirm-copy" id="settings-confirm-copy" style="font-size:14px; color: var(--text-muted); line-height:1.6; margin-bottom: 18px;"></div>
+    <div class="confirm-actions">
+      <button class="confirm-btn secondary" type="button" data-settings-close-modal>Cancel</button>
+      <button class="confirm-btn" id="settings-confirm-btn" type="button">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- View Stored Data modal -->
+<div class="modal-overlay" id="settings-data-modal">
+  <div class="confirm-modal" style="width:min(100%,560px);">
+    <div class="confirm-title">Stored Settings Data</div>
+    <div class="settings-json-view" id="settings-json-view"></div>
+    <div class="confirm-actions" style="margin-top:16px;">
+      <button class="confirm-btn secondary" type="button" data-settings-close-modal>Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="settings-toast" id="settings-toast"></div>
+
+<script src="js/settings.js"></script>
+<script>
+  // Small, purely-cosmetic wiring that doesn't belong in settings.js's
+  // logic (button inner icons + a static info line's icon).
+  document.addEventListener('DOMContentLoaded', function () {
+    document.getElementById('settings-clear-chat-btn').innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg><span>Clear Chat</span>';
+    document.getElementById('settings-view-data-btn').innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></svg><span>View Stored Data</span>';
+    document.getElementById('settings-clear-report-btn').innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg><span>Clear Report Data</span>';
+    document.getElementById('settings-privacy-note').innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>' +
+      '<span>Clearing report data will remove all questionnaire responses, additional Q&amp;A and chat history.</span>';
+
+    document.getElementById('settings-robot-icon').innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M12 9V5"/><circle cx="12" cy="4" r="1.4"/><circle cx="9" cy="14.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14.5" r="1.2" fill="currentColor" stroke="none"/><path d="M2 13h2M20 13h2"/></svg>';
+    document.getElementById('settings-doc-icon').innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>';
+    document.getElementById('settings-chat-icon').innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+    document.getElementById('settings-bell-icon').innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+    document.getElementById('settings-shield-icon').innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 5 3 7.5 7 9 4-1.5 7-4 7-9V6z"/><path d="m9.5 12 1.8 1.8L15 10"/></svg>';
+  });
+</script>
+</body>
+</html>

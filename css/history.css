@@ -1,0 +1,426 @@
+/* css/history.css
+   Styles for the History page (history.html). Reuses design tokens
+   already defined in app-shell.css (--nokia-blue, --bg, --border, etc.)
+   and sidebar.css (--app-sidebar-bg, etc.) — both are loaded before this
+   file. Nothing here modifies or overrides those files. Scoped under
+   history-* class names so nothing bleeds onto other pages. */
+
+.history-page .app-main {
+  margin-left: 260px;
+  min-height: 100vh;
+}
+@media (max-width: 840px) {
+  .history-page .app-main { margin-left: 0; }
+}
+
+/* ---------- Page head ---------- */
+.history-page-head {
+  margin-bottom: 22px;
+}
+.history-page-head h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 6px;
+}
+.history-page-head p {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* ---------- Toolbar ---------- */
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.history-search {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+}
+.history-search svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--text-light);
+  pointer-events: none;
+}
+.history-search input {
+  width: 100%;
+  font-size: 13.5px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  padding: 12px 14px 12px 40px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  outline: none;
+}
+.history-search input:focus { border-color: var(--nokia-blue); }
+
+.history-select-wrap {
+  position: relative;
+}
+.history-select-wrap svg.leading {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.history-select {
+  appearance: none;
+  font-size: 13px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  padding: 11px 34px 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+  min-width: 150px;
+}
+.history-select.with-icon { padding-left: 36px; }
+.history-select:focus { border-color: var(--nokia-blue); }
+.history-select-wrap::after {
+  content: '';
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  width: 8px; height: 8px;
+  border-right: 1.6px solid var(--text-muted);
+  border-bottom: 1.6px solid var(--text-muted);
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events: none;
+}
+
+.history-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1.5px solid #6c4bf4;
+  background: white;
+  color: #6c4bf4;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.history-clear-btn:hover { background: #f5f3ff; }
+.history-clear-btn svg { width: 14px; height: 14px; }
+
+/* ---------- Conversation list ---------- */
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  /* app-shell.css does not define a --shadow-sm token; use a concrete
+     value instead so the shadow actually renders. */
+  box-shadow: 0 1px 3px rgba(18,65,145,0.06), 0 1px 2px rgba(18,65,145,0.04);
+}
+
+.history-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--nokia-blue-pale);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #6c4bf4;
+}
+.history-card-icon svg { width: 20px; height: 20px; }
+
+.history-card-main { flex: 1; min-width: 0; }
+.history-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.history-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.history-date-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #6c4bf4;
+  white-space: nowrap;
+}
+.history-card-question {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  margin: 0 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history-card-report {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.history-card-report .xls-icon {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  background: #16a34a;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.history-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  min-width: 140px;
+}
+.history-card-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.history-card-meta-row svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+.history-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  position: relative;
+}
+.history-menu-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.history-menu-btn:hover { background: var(--bg); }
+.history-menu-btn svg { width: 18px; height: 18px; }
+
+.history-menu-dropdown {
+  position: absolute;
+  top: 38px;
+  right: 44px;
+  z-index: 20;
+  min-width: 170px;
+  padding: 6px;
+  border-radius: 12px;
+  background: white;
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 50px rgba(18,65,145,0.18);
+  display: none;
+}
+.history-menu-dropdown.show { display: block; }
+.history-menu-item {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+.history-menu-item:hover { background: var(--bg); }
+.history-menu-item.danger { color: #d92d20; }
+.history-menu-item.danger:hover { background: rgba(217,45,32,0.08); }
+
+.history-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1.5px solid #6c4bf4;
+  background: white;
+  color: #6c4bf4;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.history-open-btn:hover { background: #f5f3ff; }
+.history-open-btn svg { width: 14px; height: 14px; }
+
+/* ---------- Pagination ---------- */
+.history-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 22px;
+}
+.history-pagination-info {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.history-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.history-page-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.history-page-btn:hover:not(:disabled) { background: var(--bg); }
+.history-page-btn.active {
+  border-color: #6c4bf4;
+  color: #6c4bf4;
+  background: #f5f3ff;
+}
+.history-page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.history-page-btn svg { width: 14px; height: 14px; }
+
+/* ---------- Loading / error / empty states ---------- */
+.history-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 64px 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.history-state-icon {
+  width: 56px; height: 56px;
+  border-radius: 16px;
+  background: var(--nokia-blue-pale);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.history-state-icon svg { width: 26px; height: 26px; color: var(--nokia-blue); }
+.history-state h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+.history-state p {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  max-width: 340px;
+  line-height: 1.6;
+  margin: 0;
+}
+.history-state.error .history-state-icon { background: #fee2e2; }
+.history-state.error .history-state-icon svg { color: #d92d20; }
+.history-retry-btn {
+  margin-top: 4px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: none;
+  background: var(--nokia-blue);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.history-retry-btn:hover { background: var(--nokia-blue-light); }
+.history-start-chat-btn {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #2b5ff0, #6c4bf4);
+  color: white;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.history-spinner {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 3px solid var(--nokia-blue-pale);
+  border-top-color: var(--nokia-blue);
+  animation: historySpin 0.8s linear infinite;
+}
+@keyframes historySpin { to { transform: rotate(360deg); } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .history-card { flex-wrap: wrap; }
+  .history-card-meta { flex-direction: row; flex-wrap: wrap; min-width: 0; }
+  .history-card-actions { width: 100%; justify-content: flex-end; }
+}
+@media (max-width: 700px) {
+  .history-page .app-main { margin-left: 0; }
+  .history-toolbar { flex-direction: column; align-items: stretch; }
+  .history-select-wrap, .history-clear-btn { width: 100%; }
+  .history-select { width: 100%; }
+  .history-pagination { flex-direction: column; align-items: flex-start; }
+}

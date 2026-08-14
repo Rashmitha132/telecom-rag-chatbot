@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - Nokia ABC Testing Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/app-shell.css">
+<link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+
+<div class="app-shell-layout">
+  <div id="sidebar-root"></div>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="app-topbar-brand">
+        <div class="app-topbar-logo">NOKIA</div>
+        <div>
+          <div class="app-topbar-title">ABC Testing Assistant <span class="app-version-badge">v1.0</span></div>
+          <div class="app-topbar-sub">Powered by Llama 3.2 &bull; Running on LM Studio</div>
+        </div>
+      </div>
+      <div class="app-topbar-actions">
+        <div class="app-connected-badge"><span class="dot"></span>Connected</div>
+        <button class="app-generate-btn" id="topbar-generate-btn">Generate LDD Report</button>
+      </div>
+    </header>
+
+    <main class="app-page">
+      <div class="app-page-head">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Track your progress and manage your LDD report.</p>
+        </div>
+        <button class="app-outline-btn" id="create-report-top-btn">+ Create New LDD Report</button>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="dashboard-stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">📋</div>
+          <div class="stat-content">
+            <div class="stat-label">Standard Questionnaire</div>
+            <div class="stat-number" id="stat-standard">—</div>
+            <div class="stat-meta">Answered</div>
+          </div>
+          <div class="stat-progress">
+            <div class="stat-progress-bar"><div class="stat-progress-fill" id="stat-progress-standard"></div></div>
+            <div class="stat-progress-pct" id="stat-pct-standard">0%</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-content">
+            <div class="stat-label">Responses Saved</div>
+            <div class="stat-number" id="stat-saved">—</div>
+            <div class="stat-meta">Automatically saved</div>
+          </div>
+          <div class="stat-status">All changes saved</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🔒</div>
+          <div class="stat-content">
+            <div class="stat-label">AI Chat Access</div>
+            <div class="stat-number stat-locked" id="stat-ai">Locked</div>
+            <div class="stat-meta">Complete all <span id="stat-ai-total">51</span> questions</div>
+          </div>
+          <div class="stat-status status-locked">Locked</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">❓</div>
+          <div class="stat-content">
+            <div class="stat-label">Additional Questions</div>
+            <div class="stat-number" id="stat-additional">—</div>
+            <div class="stat-meta">Added</div>
+          </div>
+          <div class="stat-status">Saved in LDD Report</div>
+        </div>
+      </div>
+
+      <!-- Main Content Grid -->
+      <div class="dashboard-content-grid">
+        <!-- Continue Questionnaire -->
+        <section class="dashboard-card large">
+          <div class="card-header">
+            <h2>Continue Questionnaire</h2>
+            <p>Continue answering the remaining questions from where you left off.</p>
+          </div>
+          <div class="card-body">
+            <div class="continue-info">
+              <div class="info-row">
+                <div class="info-label">⏱️ Last saved on:</div>
+                <div class="info-value" id="info-last-saved">—</div>
+              </div>
+              <div class="info-row">
+                <div class="info-label">❓ Last question answered:</div>
+                <div class="info-value" id="info-last-question">—</div>
+              </div>
+            </div>
+            <button class="app-primary-btn" id="continue-questionnaire-btn">Continue Questionnaire →</button>
+          </div>
+        </section>
+
+        <!-- LDD Report Status -->
+        <section class="dashboard-card">
+          <div class="card-header">
+            <h2>LDD Report Status</h2>
+            <span class="status-badge in-progress">In Progress</span>
+          </div>
+          <div class="card-body">
+            <div class="status-list">
+              <div class="status-item">
+                <div class="status-item-icon">📋</div>
+                <div class="status-item-content">
+                  <div class="status-item-label">Standard Questions Answered</div>
+                  <div class="status-item-value" id="status-standard">— / 51</div>
+                </div>
+              </div>
+              <div class="status-item">
+                <div class="status-item-icon">❓</div>
+                <div class="status-item-content">
+                  <div class="status-item-label">Additional Questions Added</div>
+                  <div class="status-item-value" id="status-additional">—</div>
+                </div>
+              </div>
+              <div class="status-item">
+                <div class="status-item-icon">💾</div>
+                <div class="status-item-content">
+                  <div class="status-item-label">Total Responses Saved</div>
+                  <div class="status-item-value" id="status-total">—</div>
+                </div>
+              </div>
+              <div class="status-item">
+                <div class="status-item-icon">🕒</div>
+                <div class="status-item-content">
+                  <div class="status-item-label">Report Last Updated</div>
+                  <div class="status-item-value" id="status-updated">—</div>
+                </div>
+              </div>
+              <div class="status-item">
+                <div class="status-item-icon">📄</div>
+                <div class="status-item-content">
+                  <div class="status-item-label">Report File</div>
+                  <div class="status-item-value file-link" id="status-file">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- About Your LDD Report -->
+        <section class="dashboard-card">
+          <div class="card-header">
+            <h2>About Your LDD Report</h2>
+          </div>
+          <div class="card-body">
+            <p class="card-description">Your report contains all the information and responses saved in a single Excel file.</p>
+            <div class="checklist">
+              <div class="checklist-item">
+                <span class="checklist-icon">✓</span>
+                <span><span id="checklist-standard-total">51</span> Standard Questionnaire Responses</span>
+              </div>
+              <div class="checklist-item">
+                <span class="checklist-icon">✓</span>
+                <span>Additional User Questions & Answers</span>
+              </div>
+              <div class="checklist-item">
+                <span class="checklist-icon">✓</span>
+                <span>Report Information</span>
+              </div>
+              <div class="checklist-item">
+                <span class="checklist-icon">✓</span>
+                <span>User Edited Responses</span>
+              </div>
+              <div class="checklist-item">
+                <span class="checklist-icon">✓</span>
+                <span>Saved in Single Excel File</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="dashboard-actions">
+        <button class="app-outline-btn" id="edit-report-btn">✎ Edit Report</button>
+        <button class="app-outline-btn" id="preview-report-btn">👁 Preview Report</button>
+        <button class="app-primary-btn" id="generate-excel-btn">⬇ Generate Excel</button>
+      </div>
+
+      <!-- Unlock AI Chat Section -->
+      <section class="unlock-section">
+        <div class="unlock-icon">💡</div>
+        <div class="unlock-content">
+          <h3>Complete all <span id="unlock-total">51</span> standard questions to unlock AI Chat.</h3>
+          <p>You can also add any additional information by creating your own question and providing the answer.</p>
+        </div>
+        <button class="app-outline-btn" id="add-question-btn">+ Add User Question</button>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Add User Question modal -->
+<div class="modal-overlay" id="addq-modal">
+  <div class="confirm-modal">
+    <div class="confirm-title">Add User Question</div>
+    <div class="qform-field">
+      <label class="qform-label">Question</label>
+      <input class="qform-input" id="addq-question-input" type="text" placeholder="e.g., What is the expected downtime window?">
+    </div>
+    <div class="qform-field" style="margin-top:12px;">
+      <label class="qform-label">Answer</label>
+      <input class="qform-input" id="addq-answer-input" type="text" placeholder="Your answer">
+    </div>
+    <div class="confirm-actions" style="margin-top:18px;">
+      <button class="confirm-btn secondary" onclick="closeDashboardAddQModal()">Cancel</button>
+      <button class="confirm-btn" style="background:var(--nokia-blue); color:white;" id="addq-save-btn" onclick="submitDashboardAddQuestion()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>
