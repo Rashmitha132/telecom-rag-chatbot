@@ -146,7 +146,7 @@
           <div class="settings-row">
             <div class="settings-row-text">
               <div class="settings-row-label">Save questionnaire responses</div>
-              <div class="settings-row-sub">Save all 128 questionnaire answers in the report.</div>
+              <div class="settings-row-sub">Save all questionnaire answers in the generated Excel report.</div>
             </div>
             <div class="settings-row-control">
               <label class="settings-toggle"><input type="checkbox" id="settings-save-questionnaire"><span class="settings-toggle-track"></span></label>
@@ -175,7 +175,7 @@
         </section>
       </div>
 
-      <!-- Row 2: Chat Settings / Notifications -->
+      <!-- Row 2: Chat Settings / Notifications / Appearance -->
       <div class="settings-grid settings-grid-3">
 
         <section class="settings-card">
@@ -242,8 +242,21 @@
           <div class="settings-card-head">
             <div class="settings-card-icon amber" id="settings-bell-icon"></div>
             <div>
-              <h2>Notifications</h2>
-              <p>Manage application notifications.</p>
+              <h2>Notifications &amp; Appearance</h2>
+              <p>Manage app alerts and visual preferences.</p>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Theme</div>
+              <div class="settings-row-sub">Choose application appearance.</div>
+            </div>
+            <div class="settings-row-control">
+              <select class="settings-field-select small" id="settings-theme-select">
+                <option value="light">Light Mode</option>
+                <option value="dark">Dark Mode</option>
+              </select>
             </div>
           </div>
 
@@ -336,10 +349,10 @@
 
 <div class="settings-toast" id="settings-toast"></div>
 
+<script src="js/sidebar.js"></script>
+<script src="js/settings-store.js"></script>
 <script src="js/settings.js"></script>
 <script>
-  // Small, purely-cosmetic wiring that doesn't belong in settings.js's
-  // logic (button inner icons + a static info line's icon).
   document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('settings-clear-chat-btn').innerHTML =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg><span>Clear Chat</span>';

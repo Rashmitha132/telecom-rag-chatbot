@@ -52,6 +52,11 @@ retriever = load_retriever()
 class ChatRequest(BaseModel):
     message: str
     session_id: str
+    model: str | None = "Llama 3.2"
+    temperature: float | None = 0.7
+    response_style: str | None = "balanced"
+    use_ldd_source: bool | None = True
+    use_additional_info: bool | None = True
 
 
 def detect_topic(chunks):
@@ -72,8 +77,40 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
     start_time = time.time()
 
     chunks = retriever.retrieve(request.message)
-    prompt = build_prompt(request.message, chunks)
-    answer = ask_lm_studio(prompt)
+
+    answers = None
+    if request.use_ldd_source:
+        try:
+            answers = fetch_latest_answers(request.session_id)
+        except Exception as e:
+            print(f"Warning: Could not fetch questionnaire answers: {e}")
+            answers = None
+
+    additional_qa = None
+    if request.use_additional_info:
+        try:
+            additional_qa = (
+                db.query(AdditionalQuestion)
+                .filter(AdditionalQuestion.session_id == request.session_id)
+                .order_by(AdditionalQuestion.created_at.asc())
+                .all()
+            )
+        except Exception as e:
+            print(f"Warning: Could not fetch additional Q&A: {e}")
+            additional_qa = None
+
+    prompt = build_prompt(
+        request.message,
+        chunks,
+        answers=answers,
+        additional_qa=additional_qa,
+        response_style=request.response_style or "balanced",
+    )
+    answer = ask_lm_studio(
+        prompt,
+        model=request.model,
+        temperature=request.temperature if request.temperature is not None else 0.7,
+    )
 
     response_time_ms = int((time.time() - start_time) * 1000)
     topic = detect_topic(chunks)
@@ -98,7 +135,7 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
     return {
         "answer": answer,
         "sources": sources,
-        "message_id": bot_entry.id,  # frontend will need this for thumbs up/down later
+        "message_id": bot_entry.id,
     }
 
 
@@ -504,13 +541,20 @@ def get_questionnaire_answers(session_id: str, db: Session = Depends(get_db)):
 def get_questionnaire_progress(session_id: str, db: Session = Depends(get_db)):
     """
     Progress against the FIXED 51-field gate (46 static + 5 control
-    questions) — NOT the dynamic total_steps from /questionnaire/next.
-    This is what the frontend uses to decide whether to unlock AI Chat,
-    and what the Dashboard/Reports cards display.
+    questions) is still computed and returned below (answered/total),
+    since the questionnaire page and Reports cards use those numbers
+    for their progress bars.
+
+    BUT: "complete" (the flag that unlocks AI Chat) no longer means
+    "all 51 gate fields answered". It now means an LDD report has been
+    generated at least once for this session — see /report/generate,
+    which is what actually flips LddReport.status to "completed". This
+    lets a user unlock AI Chat by generating a report even if they've
+    only answered some questions, since not every field is realistically
+    required to produce a useful report.
     """
     answers = fetch_latest_answers(session_id)
     answered_count = sum(1 for name in GATE_FIELD_NAMES if name in answers)
-    is_complete = answered_count >= GATE_TOTAL
 
     last_entry = (
         db.query(QuestionnaireHistory)
@@ -519,12 +563,8 @@ def get_questionnaire_progress(session_id: str, db: Session = Depends(get_db)):
         .first()
     )
 
-    # Keep ldd_reports.status in sync so list views don't need to
-    # recompute progress for every report on every page load.
     report = db.query(LddReport).filter(LddReport.session_id == session_id).first()
-    if report and is_complete and report.status != "completed":
-        report.status = "completed"
-        db.commit()
+    is_complete = bool(report and report.status == "completed")
 
     return {
         "session_id": session_id,
@@ -659,18 +699,32 @@ def delete_additional_question(question_id: int, db: Session = Depends(get_db)):
 # ---------------------------------------------------------------------------
 
 @app.get("/report/generate")
-def generate_excel_report(session_id: str, db: Session = Depends(get_db)):
+def generate_excel_report(
+    session_id: str,
+    save_questionnaire: bool = True,
+    save_additional_qa: bool = True,
+    include_chat_history: bool = True,
+    db: Session = Depends(get_db),
+):
     """
     Fills a copy of the LDD_University_Connect.xlsx template with this
-    session's latest questionnaire answers (plus any additional Q&A) and
-    returns it as a download.
-    Requires a session_id query param, e.g.:
-        GET /report/generate?session_id=abc-123
+    session's latest questionnaire answers (plus any additional Q&A and chat history)
+    and returns it as a download.
     """
     report = db.query(LddReport).filter(LddReport.session_id == session_id).first()
     download_name = f"LDD_{report.name}.xlsx" if report else f"LDD_{session_id}.xlsx"
 
-    output_path = generate_report(session_id)
+    output_path = generate_report(
+        session_id,
+        save_questionnaire=save_questionnaire,
+        save_additional_qa=save_additional_qa,
+        include_chat_history=include_chat_history,
+    )
+
+    if report and report.status != "completed":
+        report.status = "completed"
+        db.commit()
+
     return FileResponse(
         path=output_path,
         filename=download_name,

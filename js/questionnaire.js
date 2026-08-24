@@ -9,6 +9,15 @@
  *  - Preserves 100% of existing backend APIs (/questionnaire/answers, /questionnaire/submit,
  *    /questionnaire/progress, /questionnaire/next, /reports/{id}), field validation,
  *    live keystroke filters, and sidebar lock sync.
+ *
+ * NOTE (this revision): Questions are no longer compulsory to advance.
+ * saveAndAdvance() previously blocked "Next" with an inline error if a
+ * required field was left blank. That block has been removed — the
+ * user can now skip any question (required or not) and move on. Saving
+ * still happens normally when a value IS entered. Unlocking AI Chat is
+ * handled entirely by the backend now (see main.py: /report/generate
+ * marks a session "completed"), not by answering every required field,
+ * so blocking navigation here no longer served that purpose anyway.
  */
 
 const Q_API_BASE = 'http://127.0.0.1:8000';
@@ -655,7 +664,12 @@ function renderCurrentQuestion() {
   // Autosave on blur / change
   const commitEvent = inputEl.tagName === 'SELECT' ? 'change' : 'blur';
   inputEl.addEventListener(commitEvent, async () => {
-    await saveSingleField(q, inputEl.value);
+    const shouldAutoSave = window.NokiaSettings ? window.NokiaSettings.get('autoSaveResponses', true) : true;
+    if (shouldAutoSave) {
+      await saveSingleField(q, inputEl.value);
+    } else {
+      savedAnswers[q.name] = (inputEl.value || '').trim();
+    }
   });
 
   inputSlot.appendChild(inputEl);
@@ -678,7 +692,7 @@ function renderFooterButtons() {
     saveBtn.textContent = isLast ? 'Save & Review →' : 'Save & Next →';
   }
 
-  // Update unlock badge based on gateProgress (51 fields gate)
+  // Update unlock badge based on gateProgress
   if (unlockBadge && unlockText) {
     const remainingGate = Math.max(0, gateProgress.total - gateProgress.answered);
     if (gateProgress.complete || remainingGate === 0) {
@@ -744,13 +758,18 @@ async function saveSingleField(field, rawValue) {
     savedAnswers[field.name] = value;
     if (inputSlot) inputSlot.classList.remove('invalid');
 
+    const showSaveNote = window.NokiaSettings ? window.NokiaSettings.get('notifyQuestionnaireAutoSave', true) : true;
     if (feedbackEl) {
-      feedbackEl.textContent = '✓ Saved';
-      feedbackEl.className = 'q-field-feedback saved';
-      feedbackEl.style.display = 'flex';
-      setTimeout(() => {
-        if (feedbackEl.textContent === '✓ Saved') feedbackEl.style.display = 'none';
-      }, 1500);
+      if (showSaveNote) {
+        feedbackEl.textContent = '✓ Saved';
+        feedbackEl.className = 'q-field-feedback saved';
+        feedbackEl.style.display = 'flex';
+        setTimeout(() => {
+          if (feedbackEl.textContent === '✓ Saved') feedbackEl.style.display = 'none';
+        }, 1500);
+      } else {
+        feedbackEl.style.display = 'none';
+      }
     }
 
     // If a count control field changed, dynamic sections expand/contract
@@ -795,25 +814,9 @@ async function saveAndAdvance() {
   const inputEl = document.getElementById(`q-input-${q.name}`) || document.querySelector(`input[name="${q.name}"]:checked`);
   const val = inputEl ? inputEl.value.trim() : '';
 
-  // Required validation check
-  if (q.required && !val) {
-    const inputSlot = document.getElementById('q-input-slot');
-    const feedbackEl = document.getElementById('q-field-feedback');
-    if (inputSlot) inputSlot.classList.add('invalid');
-    if (feedbackEl) {
-      feedbackEl.textContent = `${q.label} is required. Please enter an answer.`;
-      feedbackEl.className = 'q-field-feedback error';
-      feedbackEl.style.display = 'flex';
-    }
-    if (saveBtn) {
-      saveBtn.disabled = false;
-      renderFooterButtons();
-    }
-    isSaving = false;
-    return;
-  }
-
-  // Save if value present
+  // Save if value present. Blank answers are simply skipped now — no
+  // required-field check blocks navigation anymore, so the user can
+  // move through the whole questionnaire leaving any field empty.
   if (val) {
     const saveRes = await saveSingleField(q, val);
     if (!saveRes.success) {

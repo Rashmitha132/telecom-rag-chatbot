@@ -1,21 +1,16 @@
 /**
  * js/chatbot.js
  * -------------
- * Drives chatbot.html (AI Chat page).
+ * Drives chatbot.html (AI Chat page) connected to centralized NokiaSettings.
  *
- * Key behaviour, matching the approved mockups:
- *  - AI Chat is gated PER REPORT. Each report has its own session_id and
- *    its own questionnaire progress; the lock only lifts for a report once
- *    that report's progress.complete === true. There is NO skip/bypass.
- *  - The report picked in the dropdown becomes the "active report"
- *    (shared with sidebar.js via NokiaSidebar.setActiveReport), so the
- *    sidebar's own lock card and "New Chat" button stay in sync with
- *    whatever is shown here.
- *  - Once unlocked, chat messages are sent to POST /chat as
- *    { message, session_id: <that report's session_id> } so the backend
- *    can ground its answer in that report's saved questionnaire data
- *    (plus the mt/saf/faf docs). See note at bottom of this file if
- *    /chat does not yet do this server-side.
+ * Key behaviour:
+ *  - AI Chat is gated per report.
+ *  - Uses active settings (AI model, temperature, response style, knowledge sources)
+ *    when sending requests to POST /chat.
+ *  - Dynamically shows/hides suggested questions, report context chip, and timestamps
+ *    based on NokiaSettings.
+ *  - Enter key behavior follows enterKeyToSend setting.
+ *  - Syncs live without page refresh on settings updates.
  */
 
 const CHAT_API_BASE = 'http://127.0.0.1:8000';
@@ -45,8 +40,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     await window.NokiaSidebar.renderSidebar('chat');
   }
   wireStaticControls();
+  applyChatSettings();
+
+  if (window.NokiaSettings) {
+    window.NokiaSettings.onChange(applyChatSettings);
+  }
+
   await loadReportsAndInit();
 });
+
+function applyChatSettings() {
+  if (!window.NokiaSettings) return;
+
+  // 1. Suggested questions visibility
+  const showSuggestions = window.NokiaSettings.get('showSuggestedQuestions', true);
+  const suggestionsCard = document.getElementById('suggested-questions-card');
+  if (suggestionsCard) {
+    suggestionsCard.style.display = showSuggestions ? 'block' : 'none';
+  }
+
+  // 2. Report context chip visibility
+  const showContext = window.NokiaSettings.get('showReportContext', true);
+  const chip = document.getElementById('active-report-chip');
+  if (chip && currentProgress && currentProgress.complete) {
+    chip.style.display = showContext ? 'flex' : 'none';
+  }
+
+  // 3. Timestamps visibility
+  const showTimes = window.NokiaSettings.get('showTimestamps', true);
+  const messagesEl = document.getElementById('messages');
+  if (messagesEl) {
+    messagesEl.classList.toggle('hide-timestamps', !showTimes);
+  }
+
+  // 4. Update intro message model name if present
+  const introModelName = document.getElementById('chat-intro-model-name');
+  if (introModelName) {
+    introModelName.textContent = window.NokiaSettings.get('aiModel', 'Llama 3.2');
+  }
+}
 
 function wireStaticControls() {
   document.getElementById('go-to-questionnaire-btn')?.addEventListener('click', goToQuestionnaire);
@@ -65,7 +97,8 @@ function wireStaticControls() {
   if (textarea) {
     textarea.addEventListener('input', () => autoResize(textarea));
     textarea.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      const enterToSend = window.NokiaSettings ? window.NokiaSettings.get('enterKeyToSend', true) : true;
+      if (enterToSend && e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         sendMessage();
       }
@@ -164,6 +197,7 @@ async function refreshProgressAndRender() {
   } else {
     renderLocked();
   }
+  applyChatSettings();
 }
 
 function updateGateNumbers(total) {
@@ -185,8 +219,9 @@ function showOnly(which) {
     el.style.display = key === which ? (key === 'loading' || key === 'no-report' ? 'flex' : 'grid') : 'none';
   });
 
+  const showContext = window.NokiaSettings ? window.NokiaSettings.get('showReportContext', true) : true;
   const chip = document.getElementById('active-report-chip');
-  if (chip) chip.style.display = which === 'unlocked' ? 'flex' : 'none';
+  if (chip) chip.style.display = (which === 'unlocked' && showContext) ? 'flex' : 'none';
 }
 
 // ---------- Locked view ----------
@@ -300,7 +335,7 @@ function toggleReportContextPanel() {
   document.getElementById('report-context-panel')?.classList.toggle('show');
 }
 
-// ---------- Chat history (persisted per report session_id) ----------
+// ---------- Chat history ----------
 
 function historyKey() {
   return CHAT_HISTORY_PREFIX + (selectedReport ? selectedReport.session_id : 'unknown');
@@ -346,13 +381,16 @@ function getStoredHistory() {
 function renderIntroMessage() {
   const msgs = document.getElementById('messages');
   if (!msgs) return;
+
+  const modelName = window.NokiaSettings ? window.NokiaSettings.get('aiModel', 'Llama 3.2') : 'Llama 3.2';
+
   const row = document.createElement('div');
   row.className = 'msg-row bot';
   row.innerHTML = `
     <div class="msg-avatar">🤖</div>
     <div class="msg-bubble-wrap">
       <div class="msg-bubble">
-        <p>Hi! I'm your Nokia ABC Testing Assistant.</p>
+        <p>Hi! I'm your Nokia ABC Testing Assistant, powered by <strong id="chat-intro-model-name">${escapeHtml(modelName)}</strong>.</p>
         <p>I can answer your questions using the information from your completed LDD report.</p>
         <p>I can help you with:</p>
         <ul>
@@ -390,6 +428,13 @@ async function sendMessage() {
 
   const typingRow = showTypingIndicator();
 
+  // Read active settings from shared store
+  const aiModel = window.NokiaSettings ? window.NokiaSettings.get('aiModel', 'Llama 3.2') : 'Llama 3.2';
+  const temperature = window.NokiaSettings ? window.NokiaSettings.get('temperature', 0.7) : 0.7;
+  const responseStyle = window.NokiaSettings ? window.NokiaSettings.get('responseStyle', 'balanced') : 'balanced';
+  const useLdd = window.NokiaSettings ? window.NokiaSettings.get('useLddKnowledgeSource', true) : true;
+  const useAdd = window.NokiaSettings ? window.NokiaSettings.get('useAdditionalUserInfo', true) : true;
+
   try {
     const res = await fetch(CHAT_URL, {
       method: 'POST',
@@ -397,7 +442,12 @@ async function sendMessage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         message: text,
-        session_id: selectedReport.session_id
+        session_id: selectedReport.session_id,
+        model: aiModel,
+        temperature: temperature,
+        response_style: responseStyle,
+        use_ldd_source: useLdd,
+        use_additional_info: useAdd
       })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -412,7 +462,7 @@ async function sendMessage() {
     saveChatHistory(updated);
   } catch (err) {
     typingRow.remove();
-    const errorReply = `Could not reach the AI Chat backend.\n\nMake sure:\n1. Your FastAPI server is running (uvicorn main:app --reload)\n2. LM Studio is open with its local server started\n3. MySQL is running\n\nError: ${err.message}`;
+    const errorReply = `Could not reach the AI Chat backend.\n\nMake sure:\n1. Your FastAPI server is running (python -m uvicorn main:app --reload)\n2. LM Studio is open with its local server started\n3. MySQL is running\n\nError: ${err.message}`;
     appendMessageToDom('bot', errorReply, true);
 
     const updated = getStoredHistory();
@@ -441,7 +491,7 @@ function showTypingIndicator() {
   return row;
 }
 
-// ---------- Message rendering (with markdown-table support) ----------
+// ---------- Message rendering ----------
 
 function appendMessageToDom(role, content, scroll) {
   const msgs = document.getElementById('messages');
@@ -483,15 +533,6 @@ function nowTime() {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-/**
- * Formats a bot/user reply into safe HTML:
- *  - Markdown-style tables (| col | col |) become real <table> elements.
- *  - "**bold**" becomes <strong>.
- *  - "- item" lines become <ul><li>.
- *  - A trailing "Total ...: value" style line is bolded as a summary line.
- * Everything is escaped first, so no raw HTML from the backend is ever
- * injected directly.
- */
 function formatMessageContent(raw) {
   const text = String(raw || '');
   const lines = text.split('\n');
@@ -517,7 +558,6 @@ function formatMessageContent(raw) {
     const line = lines[i];
     const trimmed = line.trim();
 
-    // Markdown table detection: a row line followed by a separator row
     if (isTableRow(trimmed) && i + 1 < lines.length && isTableSeparator(lines[i + 1].trim())) {
       flushPara();
       flushList();
@@ -574,7 +614,6 @@ function renderMarkdownTable(tableLines) {
 }
 
 function inlineFormat(escapedText) {
-  // escapedText is already HTML-escaped; safe to apply **bold** markers.
   return escapedText.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 
@@ -583,26 +622,7 @@ function escapeHtml(text) {
   div.textContent = text;
   return div.innerHTML;
 }
+
 function escapeAttr(text) {
   return String(text).replace(/"/g, '&quot;');
 }
-
-/**
- * ---------------------------------------------------------------------
- * BACKEND NOTE (not executed — for you to check in main.py):
- *
- * This page calls POST /chat with { message, session_id } where
- * session_id is the REPORT's real session_id (from GET /reports), not a
- * random per-page-load id. For the assistant to answer things like
- * "calculate UE requirements for my 3-site setup" using that report's
- * own saved data (as in the unlocked mockup), the /chat handler needs to,
- * for a given session_id:
- *   1. Load that report's saved questionnaire answers (from
- *      questionnaire_history / ldd_reports) and its additional Q&A.
- *   2. Inject the relevant fields into the prompt/context alongside the
- *      mt.md / saf.md / faf.md RAG retrieval before calling Llama.
- * If /chat currently only does general RAG over mt/saf/faf docs and
- * ignores session_id, report-grounded answers won't work yet — that's a
- * backend change, not something this frontend can work around.
- * ---------------------------------------------------------------------
- */

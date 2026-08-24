@@ -189,7 +189,7 @@ function renderDashboard(report, progress, additionalCount) {
   const generateBtn = document.getElementById('generate-excel-btn');
   if (generateBtn) {
     generateBtn.onclick = () => {
-      window.open(`${DASH_API_BASE}/report/generate?session_id=${report.session_id}`, '_blank');
+      window.open(`${DASH_API_BASE}/report/generate?session_id=${report.session_id}${getDashReportParams()}`, '_blank');
     };
   }
 
@@ -219,8 +219,16 @@ function continueQuestionnaireD(sessionId, name) {
   window.location.href = `questionnaire.html?session_id=${encodeURIComponent(sessionId)}`;
 }
 
+function getDashReportParams() {
+  if (!window.NokiaSettings) return '';
+  const sq = window.NokiaSettings.get('saveQuestionnaireResponses', true);
+  const sa = window.NokiaSettings.get('saveAdditionalQA', true);
+  const ch = window.NokiaSettings.get('includeChatHistoryInReport', true);
+  return `&save_questionnaire=${sq}&save_additional_qa=${sa}&include_chat_history=${ch}`;
+}
+
 function previewReportD(sessionId) {
-  window.open(`${DASH_API_BASE}/report/generate?session_id=${sessionId}`, '_blank');
+  window.open(`${DASH_API_BASE}/report/generate?session_id=${sessionId}${getDashReportParams()}`, '_blank');
 }
 
 // ---- Add User Question modal (ids match dashboard.html: "addq-*") ----

@@ -5,6 +5,15 @@
  * create new reports, add/view/delete additional Q&A, generate/preview
  * Excel, and delete reports. All numbers (51/51 etc.) come from
  * /questionnaire/progress — nothing here hardcodes the gate total.
+ *
+ * NOTE (this revision): "complete" / unlocked no longer means all 51
+ * gate questions were answered — it now means an LDD report has been
+ * generated at least once for this session (see main.py: /report/generate
+ * marks LddReport.status = "completed"). generateExcel() below was
+ * changed from a raw navigation into a fetch+blob-download so that,
+ * right after a successful generate, we can refresh the reports list
+ * and tell the sidebar to re-check unlock status immediately instead
+ * of waiting for the next full page load.
  */
 
 const REPORTS_API_BASE = 'http://127.0.0.1:8000';
@@ -151,12 +160,60 @@ function continueQuestionnaire(sessionId, name) {
   window.location.href = `questionnaire.html?session_id=${encodeURIComponent(sessionId)}`;
 }
 
-function previewReport(sessionId) {
-  window.open(`${REPORTS_API_BASE}/report/generate?session_id=${sessionId}`, '_blank');
+function getReportParams() {
+  if (!window.NokiaSettings) return '';
+  const sq = window.NokiaSettings.get('saveQuestionnaireResponses', true);
+  const sa = window.NokiaSettings.get('saveAdditionalQA', true);
+  const ch = window.NokiaSettings.get('includeChatHistoryInReport', true);
+  return `&save_questionnaire=${sq}&save_additional_qa=${sa}&include_chat_history=${ch}`;
 }
 
-function generateExcel(sessionId) {
-  window.location.href = `${REPORTS_API_BASE}/report/generate?session_id=${sessionId}`;
+function previewReport(sessionId) {
+  window.open(`${REPORTS_API_BASE}/report/generate?session_id=${sessionId}${getReportParams()}`, '_blank');
+}
+
+// Generating a report is now what unlocks AI Chat (see main.py:
+// /report/generate marks the report "completed"), so this can no
+// longer be a raw navigation — we need to know the request finished
+// successfully, then refresh both the reports list and the sidebar's
+// lock/unlock state right away instead of waiting for a reload.
+async function generateExcel(sessionId) {
+  const btn = event?.target;
+  const originalText = btn ? btn.textContent : null;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Generating...';
+  }
+
+  try {
+    const res = await fetch(`${REPORTS_API_BASE}/report/generate?session_id=${sessionId}${getReportParams()}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `LDD_${sessionId}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+
+    // Report now exists → refresh the reports list (status/progress
+    // badges) and tell the sidebar to re-check unlock status live,
+    // instead of it staying stale until the next full page load.
+    await loadReports();
+    if (window.NokiaSidebar && typeof window.NokiaSidebar.refreshStatus === 'function') {
+      window.NokiaSidebar.refreshStatus();
+    }
+  } catch (err) {
+    alert(`Could not generate report: ${err.message}`);
+  }
+
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
 }
 
 function toggleReportMenu(event, sessionId) {

@@ -5,20 +5,14 @@
    on this page. Everything here is scoped under .settings-* so nothing
    leaks onto Dashboard/Reports/AI Chat/History. */
 
-#sidebar-root.settings-sidebar-slot {
-  width: 260px;
-  flex-shrink: 0;
+.app-main {
+  margin-left: 260px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 @media (max-width: 840px) {
-  #sidebar-root.settings-sidebar-slot { width: 0; }
-}
-/* sidebar.css sets .app-sidebar to overflow-y:auto, which shows a
-   scrollbar and lets it scroll independently whenever the viewport is
-   shorter than its content. This page's sidebar content is fixed and
-   short enough to always fit, so we pin it in place instead — scoped
-   to just this page's sidebar instance, sidebar.css itself is untouched. */
-#sidebar-root.settings-sidebar-slot .app-sidebar {
-  overflow: hidden;
+  .app-main { margin-left: 0; }
 }
 
 /* ---------- Grid ---------- */
