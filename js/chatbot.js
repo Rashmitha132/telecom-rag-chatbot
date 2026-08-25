@@ -82,6 +82,7 @@ function applyChatSettings() {
 
 function wireStaticControls() {
   document.getElementById('go-to-questionnaire-btn')?.addEventListener('click', goToQuestionnaire);
+  document.getElementById('locked-go-questionnaire-btn')?.addEventListener('click', goToQuestionnaire);
   document.getElementById('topbar-generate-btn')?.addEventListener('click', () => {
     window.location.href = 'reports.html';
   });
@@ -92,6 +93,13 @@ function wireStaticControls() {
 
   const reportSelectLocked = document.getElementById('report-select-locked');
   reportSelectLocked?.addEventListener('change', (e) => onReportPicked(e.target.value));
+
+  const reportSelectUnlocked = document.getElementById('report-select-unlocked');
+  reportSelectUnlocked?.addEventListener('change', (e) => onReportPicked(e.target.value));
+
+  document.getElementById('new-chat-report-btn')?.addEventListener('click', () => {
+    window.startNewChat();
+  });
 
   const textarea = document.getElementById('user-input');
   if (textarea) {
@@ -141,22 +149,31 @@ async function loadReportsAndInit() {
 
   populateReportDropdown();
 
+  const params = new URLSearchParams(window.location.search);
+  const urlSessionId = params.get('session_id');
+
   const active = window.NokiaSidebar ? window.NokiaSidebar.getActiveReport() : null;
   let initial = null;
-  if (active) {
+  if (urlSessionId) {
+    initial = allReports.find(r => r.session_id === urlSessionId) || null;
+  }
+  if (!initial && active) {
     initial = allReports.find(r => r.session_id === active.sessionId) || null;
   }
   if (!initial) initial = allReports[0];
 
-  await onReportPicked(initial.session_id, /*skipDropdownSync*/ false);
+  await onReportPicked(initial.session_id);
 }
 
 function populateReportDropdown() {
-  const select = document.getElementById('report-select-locked');
-  if (!select) return;
-  select.innerHTML = allReports.map(r =>
+  const optionsHtml = allReports.map(r =>
     `<option value="${escapeAttr(r.session_id)}">${escapeHtml(r.name || 'Untitled Report')}</option>`
   ).join('');
+
+  ['report-select-locked', 'report-select-unlocked'].forEach(id => {
+    const select = document.getElementById(id);
+    if (select) select.innerHTML = optionsHtml;
+  });
 }
 
 async function onReportPicked(sessionId) {
@@ -165,8 +182,10 @@ async function onReportPicked(sessionId) {
 
   selectedReport = report;
 
-  const select = document.getElementById('report-select-locked');
-  if (select && select.value !== sessionId) select.value = sessionId;
+  ['report-select-locked', 'report-select-unlocked'].forEach(id => {
+    const select = document.getElementById(id);
+    if (select && select.value !== sessionId) select.value = sessionId;
+  });
 
   if (window.NokiaSidebar) {
     window.NokiaSidebar.setActiveReport(report.session_id, report.name);
@@ -234,31 +253,22 @@ function renderLocked() {
 
   const sub = document.getElementById('chat-page-sub');
   if (sub) {
-    sub.innerHTML = `Ask questions based on your LDD report data. AI Chat will be unlocked after completing all <span id="gate-total-inline">${currentProgress.total}</span> questions.`;
+    sub.textContent = `Ask questions based on your LDD report data. AI Chat is unlocked once your LDD report is generated.`;
   }
 
-  const total = currentProgress.total || 51;
   const answered = currentProgress.answered || 0;
-  const remaining = Math.max(total - answered, 0);
-  const pct = total > 0 ? Math.round((answered / total) * 100) : 0;
+  const answeredEl = document.getElementById('locked-answered-count');
+  if (answeredEl) answeredEl.textContent = answered;
 
-  document.getElementById('progress-ring-answered').textContent = answered;
-  document.getElementById('progress-pct-line').textContent = `${pct}% Completed`;
-  document.getElementById('progress-bar-fill').style.width = `${pct}%`;
-  document.getElementById('progress-remaining').textContent =
-    remaining === 1 ? '1 question remaining' : `${remaining} questions remaining`;
-
-  const circumference = 2 * Math.PI * 54; // 339.29
-  const offset = circumference - (pct / 100) * circumference;
-  const ringFill = document.getElementById('progress-ring-fill');
-  if (ringFill) {
-    ringFill.style.strokeDasharray = `${circumference}`;
-    ringFill.style.strokeDashoffset = `${offset}`;
+  const statusBadge = document.getElementById('report-status-badge');
+  if (statusBadge) {
+    statusBadge.className = 'report-status-badge not-generated';
+    statusBadge.innerHTML = '<span class="status-dot">🔴</span><span class="status-text">Report not generated yet</span>';
   }
 
   const copy = document.getElementById('locked-panel-copy');
   if (copy) {
-    copy.innerHTML = `You need to complete all <span class="gate-total">${total}</span> questions in your questionnaire to unlock AI Chat.`;
+    copy.textContent = `Generate your LDD Report to unlock AI Chat for ${selectedReport?.name || 'this session'}.`;
   }
 }
 
@@ -276,14 +286,17 @@ async function renderUnlocked() {
   if (badge) { badge.textContent = 'AI Chat Unlocked'; badge.classList.add('unlocked'); }
 
   const sub = document.getElementById('chat-page-sub');
-  if (sub) sub.textContent = `${currentProgress.answered} / ${currentProgress.total} Questions Completed`;
+  if (sub) sub.textContent = `Ask questions based on ${selectedReport?.name || 'your LDD report'}. AI Chat is active.`;
 
   const nameEl = document.getElementById('active-report-name');
-  if (nameEl) nameEl.textContent = selectedReport.name || 'Untitled Report';
+  if (nameEl) nameEl.textContent = selectedReport?.name || 'Untitled Report';
+
+  const answeredEl = document.getElementById('unlocked-answered-count');
+  if (answeredEl) answeredEl.textContent = currentProgress?.answered || 0;
 
   const lastUpdatedEl = document.getElementById('last-updated-text');
   if (lastUpdatedEl) {
-    lastUpdatedEl.textContent = selectedReport.updated_at
+    lastUpdatedEl.textContent = selectedReport?.updated_at
       ? new Date(selectedReport.updated_at).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
       : '—';
   }
@@ -335,11 +348,21 @@ function toggleReportContextPanel() {
   document.getElementById('report-context-panel')?.classList.toggle('show');
 }
 
-// ---------- Chat history ----------
+// ---------- Chat history & New Chat ----------
 
 function historyKey() {
   return CHAT_HISTORY_PREFIX + (selectedReport ? selectedReport.session_id : 'unknown');
 }
+
+window.startNewChat = function() {
+  if (!selectedReport) return;
+  localStorage.removeItem(historyKey());
+  const msgs = document.getElementById('messages');
+  if (msgs) msgs.innerHTML = '';
+  renderIntroMessage();
+  const input = document.getElementById('user-input');
+  if (input) input.focus();
+};
 
 function loadChatHistory() {
   const msgs = document.getElementById('messages');
@@ -383,6 +406,7 @@ function renderIntroMessage() {
   if (!msgs) return;
 
   const modelName = window.NokiaSettings ? window.NokiaSettings.get('aiModel', 'Llama 3.2') : 'Llama 3.2';
+  const reportName = selectedReport ? selectedReport.name : 'your LDD report';
 
   const row = document.createElement('div');
   row.className = 'msg-row bot';
@@ -391,13 +415,13 @@ function renderIntroMessage() {
     <div class="msg-bubble-wrap">
       <div class="msg-bubble">
         <p>Hi! I'm your Nokia ABC Testing Assistant, powered by <strong id="chat-intro-model-name">${escapeHtml(modelName)}</strong>.</p>
-        <p>I can answer your questions using the information from your completed LDD report.</p>
+        <p>I am answering questions in the context of <strong>${escapeHtml(reportName)}</strong>.</p>
         <p>I can help you with:</p>
         <ul>
-          <li>MT, SAF and FAF testing</li>
+          <li>MT, SAF and FAF testing frameworks</li>
           <li>UE requirement calculations</li>
           <li>5G standalone setup</li>
-          <li>Information from your LDD report</li>
+          <li>Information from your ${escapeHtml(reportName)} LDD report</li>
         </ul>
       </div>
       <div class="msg-time">${nowTime()}</div>
@@ -540,6 +564,7 @@ function formatMessageContent(raw) {
   let i = 0;
   let paraBuffer = [];
   let listBuffer = [];
+  let numListBuffer = [];
 
   function flushPara() {
     if (paraBuffer.length) {
@@ -552,12 +577,17 @@ function formatMessageContent(raw) {
       htmlParts.push(`<ul>${listBuffer.map(li => `<li>${inlineFormat(li)}</li>`).join('')}</ul>`);
       listBuffer = [];
     }
+    if (numListBuffer.length) {
+      htmlParts.push(`<ol>${numListBuffer.map(li => `<li>${inlineFormat(li)}</li>`).join('')}</ol>`);
+      numListBuffer = [];
+    }
   }
 
   while (i < lines.length) {
     const line = lines[i];
     const trimmed = line.trim();
 
+    // Table parsing
     if (isTableRow(trimmed) && i + 1 < lines.length && isTableSeparator(lines[i + 1].trim())) {
       flushPara();
       flushList();
@@ -572,13 +602,47 @@ function formatMessageContent(raw) {
       continue;
     }
 
-    if (/^[-*]\s+/.test(trimmed)) {
+    // Markdown horizontal rule (--- or ***)
+    if (/^(\-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
       flushPara();
-      listBuffer.push(trimmed.replace(/^[-*]\s+/, ''));
+      flushList();
+      htmlParts.push('<hr class="msg-divider">');
       i++;
       continue;
     }
 
+    // Markdown headings (#, ##, ###, ####)
+    const headingMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
+    if (headingMatch) {
+      flushPara();
+      flushList();
+      const level = Math.min(Math.max(headingMatch[1].length, 2), 4); // map to h2, h3, h4
+      const hText = headingMatch[2];
+      htmlParts.push(`<h${level} class="msg-heading">${inlineFormat(escapeHtml(hText))}</h${level}>`);
+      i++;
+      continue;
+    }
+
+    // Unordered list (- or *)
+    if (/^[-*]\s+/.test(trimmed)) {
+      flushPara();
+      if (numListBuffer.length) flushList();
+      listBuffer.push(escapeHtml(trimmed.replace(/^[-*]\s+/, '')));
+      i++;
+      continue;
+    }
+
+    // Ordered list (1. 2. etc)
+    const numMatch = trimmed.match(/^(\d+)\.\s+(.+)$/);
+    if (numMatch && !isTableRow(trimmed)) {
+      flushPara();
+      if (listBuffer.length) flushList();
+      numListBuffer.push(escapeHtml(numMatch[2]));
+      i++;
+      continue;
+    }
+
+    // Blank line
     if (trimmed === '') {
       flushPara();
       flushList();
@@ -586,6 +650,7 @@ function formatMessageContent(raw) {
       continue;
     }
 
+    // Regular paragraph line
     flushList();
     paraBuffer.push(escapeHtml(trimmed));
     i++;
@@ -614,7 +679,10 @@ function renderMarkdownTable(tableLines) {
 }
 
 function inlineFormat(escapedText) {
-  return escapedText.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  return escapedText
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 
 function escapeHtml(text) {

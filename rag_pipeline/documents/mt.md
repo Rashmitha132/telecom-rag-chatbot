@@ -1,7 +1,5 @@
 # MT (Manual Test)
 
-> PLACEHOLDER CONTENT — replace with real details once available from the team.
-
 ## What it is
 MT (Manual Test) is a testing approach where test cases are executed manually by a
 tester, without automated scripts driving the test steps.

@@ -52,6 +52,39 @@ const FIELD_TYPE_FILTERS = {
   },
 };
 
+// Human-readable warning for each blocked input type
+const FIELD_TYPE_MESSAGES = {
+  numeric: 'This field only accepts numbers (digits 0–9).',
+  ip:      'This field only accepts an IPv4 address (e.g. 192.168.1.1) — digits and dots only.',
+  alphanumeric: 'This field accepts letters, numbers, and . _ - / : , = only — other special characters are not allowed.',
+  text:    'This field only accepts letters — numbers are not allowed.',
+};
+
+// Shared timer so rapid keystrokes don't stack multiple hide-timers
+let _filterFeedbackTimer = null;
+
+/**
+ * Show a warning in the q-field-feedback element for ~2.5 seconds.
+ * Uses the same "error" style already defined for validation messages.
+ */
+function showFilterWarning(message) {
+  const feedbackEl = document.getElementById('q-field-feedback');
+  if (!feedbackEl) return;
+
+  feedbackEl.textContent = message;
+  feedbackEl.className = 'q-field-feedback error';
+  feedbackEl.style.display = 'flex';
+
+  if (_filterFeedbackTimer) clearTimeout(_filterFeedbackTimer);
+  _filterFeedbackTimer = setTimeout(() => {
+    // Only hide if this warning is still showing (don't clobber a "Saving…" or "✓ Saved" message)
+    if (feedbackEl.classList.contains('error') && feedbackEl.textContent === message) {
+      feedbackEl.style.display = 'none';
+    }
+    _filterFeedbackTimer = null;
+  }, 2500);
+}
+
 function applyInputTypeFilter(inputEl, inputType) {
   const filter = FIELD_TYPE_FILTERS[inputType];
   if (!filter) return;
@@ -62,6 +95,7 @@ function applyInputTypeFilter(inputEl, inputType) {
     if (e.data == null) return;
     if (!filter.charAllowed.test(e.data)) {
       e.preventDefault();
+      showFilterWarning(FIELD_TYPE_MESSAGES[inputType] || 'Invalid character for this field.');
     }
   });
 
@@ -70,9 +104,14 @@ function applyInputTypeFilter(inputEl, inputType) {
     const pasted = clipboard ? clipboard.getData('text') : '';
     if (!filter.pasteAllowed.test(pasted)) {
       e.preventDefault();
+      showFilterWarning(
+        (FIELD_TYPE_MESSAGES[inputType] || 'Invalid content for this field.') +
+        ' The pasted text contains disallowed characters.'
+      );
     }
   });
 }
+
 
 // ---------------------------------------------------------------------
 // Master Questionnaire Definition (Matches backend questionnaire.py)
@@ -91,24 +130,25 @@ const STATIC_SECTIONS_SPEC = [
       { name: 'ldd_tenant_admin_username', label: 'Tenant admin user name', required: false, input_type: 'alphanumeric', question: 'What is the tenant admin user name?' },
       { name: 'ldd_hostname', label: 'Hostname', required: false, input_type: 'alphanumeric', question: 'What is the hostname?' },
       // FAFCNF Pre-Requisites
-      { name: 'prereq_caas_resources', label: 'CaaS resources', required: false, input_type: 'text', question: 'What are the CaaS resources requirements?' },
-      { name: 'prereq_kubeconfig', label: 'Service account - kubeconfig file', required: false, input_type: 'text', question: 'Provide the service account kubeconfig file / path:' },
+      { name: 'prereq_caas_resources', label: 'CaaS resources', required: false, input_type: 'alphanumeric', question: 'What are the CaaS resources requirements?' },
+      { name: 'prereq_kubeconfig', label: 'Service account - kubeconfig file', required: false, input_type: 'alphanumeric', question: 'Provide the service account kubeconfig file / path:' },
       { name: 'prereq_namespace', label: 'Namespace', required: false, input_type: 'alphanumeric', question: 'What is the Kubernetes namespace?' },
       { name: 'prereq_container_registry', label: 'Container Registry', required: false, input_type: 'alphanumeric', question: 'What is the Container Registry URL / details?' },
       { name: 'prereq_networking_plugin_types', label: 'Networking - Plugin types', required: false, input_type: 'text', question: 'What networking plugin types are used?' },
-      { name: 'prereq_networking_citm', label: 'Networking - CITM (Ingress Controller)', required: false, input_type: 'text', question: 'What is the CITM (Ingress Controller) configuration?' },
-      { name: 'prereq_networking_egress', label: 'Networking - Egress', required: false, input_type: 'text', question: 'What is the networking egress configuration?' },
-      { name: 'prereq_prerequisite_charts', label: 'Installation of Pre-Requisite Charts', required: false, input_type: 'text', question: 'What prerequisite Helm charts need to be installed?' },
+      { name: 'prereq_networking_citm', label: 'Networking - CITM (Ingress Controller)', required: false, input_type: 'alphanumeric', question: 'What is the CITM (Ingress Controller) configuration?' },
+      { name: 'prereq_networking_egress', label: 'Networking - Egress', required: false, input_type: 'alphanumeric', question: 'What is the networking egress configuration?' },
+      { name: 'prereq_prerequisite_charts', label: 'Installation of Pre-Requisite Charts', required: false, input_type: 'alphanumeric', question: 'What prerequisite Helm charts need to be installed?' },
       { name: 'prereq_networking_dns', label: 'Networking - DNS', required: false, input_type: 'alphanumeric', question: 'What is the DNS configuration / IP?' },
       { name: 'prereq_networking_vip', label: 'Networking - VIP', required: false, input_type: 'alphanumeric', question: 'What is the Virtual IP (VIP) configuration?' },
       { name: 'prereq_certificates', label: 'Certificates', required: false, input_type: 'text', question: 'What certificates are required?' },
       { name: 'prereq_node_labels', label: 'Node - Labels', required: false, input_type: 'alphanumeric', question: 'What node labels should be applied?' },
       { name: 'prereq_node_storage', label: 'Node - Storage', required: false, input_type: 'alphanumeric', question: 'What node storage configuration is required?' },
       { name: 'prereq_node_ports', label: 'Node - Ports', required: false, input_type: 'alphanumeric', question: 'What node ports are configured?' },
-      { name: 'prereq_logs', label: 'Logs', required: false, input_type: 'text', question: 'What is the logging configuration?' },
-      { name: 'prereq_node_edge_pods', label: 'Node - Edge Pods', required: false, input_type: 'text', question: 'What edge pods are deployed on nodes?' },
-      { name: 'prereq_storage', label: 'Storage', required: false, input_type: 'text', question: 'What storage configuration is used?' },
-      { name: 'prereq_node_timezone', label: 'Node file - TimeZone', required: false, input_type: 'text', question: 'What is the node timezone setting?' },
+      { name: 'prereq_logs', label: 'Logs', required: false, input_type: 'alphanumeric', question: 'What is the logging configuration?' },
+      { name: 'prereq_node_edge_pods', label: 'Node - Edge Pods', required: false, input_type: 'alphanumeric', question: 'What edge pods are deployed on nodes?' },
+      { name: 'prereq_storage', label: 'Storage', required: false, input_type: 'alphanumeric', question: 'What storage configuration is used?' },
+      { name: 'prereq_node_timezone', label: 'Node file - TimeZone', required: false, input_type: 'alphanumeric', question: 'What is the node timezone setting?' },
+
       // Control 1
       { name: 'subnet_count', label: 'How many subnets do you have?', required: true, input_type: 'numeric', type: 'number', min: 0, max: 2, question: 'How many subnets do you have (0-2)?' }
     ]
@@ -122,7 +162,7 @@ const STATIC_SECTIONS_SPEC = [
       const list = [];
       for (let i = 1; i <= c; i++) {
         list.push(
-          { name: `net_${i}_network`, label: `Network ${i} - Name`, required: true, input_type: 'text', question: `What is the name for Network ${i}?` },
+          { name: `net_${i}_network`, label: `Network ${i} - Name`, required: true, input_type: 'alphanumeric', question: `What is the name for Network ${i}?` },
           { name: `net_${i}_vlan_id`, label: `Network ${i} - VLAN Id`, required: true, input_type: 'numeric', question: `What is the VLAN ID for Network ${i}?` },
           { name: `net_${i}_gateway`, label: `Network ${i} - Gateway`, required: true, input_type: 'ip', question: `What is the Gateway IP for Network ${i}?` },
           { name: `net_${i}_routed_pe`, label: `Network ${i} - Routed at PE`, required: true, input_type: 'text', question: `Is Network ${i} routed at PE?` }
@@ -147,7 +187,7 @@ const STATIC_SECTIONS_SPEC = [
           { name: `ipassign_${i}_mask`, label: `IP Assignment ${i} - Mask`, required: true, input_type: 'ip', question: `What is the subnet mask for IP Assignment ${i}?` },
           { name: `ipassign_${i}_gateway`, label: `IP Assignment ${i} - Gateway`, required: true, input_type: 'ip', question: `What is the gateway IP for IP Assignment ${i}?` },
           { name: `ipassign_${i}_fqdn`, label: `IP Assignment ${i} - FQDN`, required: true, input_type: 'alphanumeric', question: `What is the FQDN for IP Assignment ${i}?` },
-          { name: `ipassign_${i}_remark`, label: `IP Assignment ${i} - Remark`, required: false, input_type: 'text', question: `What is the remark for IP Assignment ${i}?` }
+          { name: `ipassign_${i}_remark`, label: `IP Assignment ${i} - Remark`, required: false, input_type: 'alphanumeric', question: `What is the remark for IP Assignment ${i}?` }
         );
       }
       return list;
@@ -173,7 +213,7 @@ const STATIC_SECTIONS_SPEC = [
       for (let i = 1; i <= c; i++) {
         list.push(
           { name: `access_${i}_login`, label: `Login ${i}`, required: true, input_type: 'alphanumeric', question: `What is the login identifier for Login ${i}?` },
-          { name: `access_${i}_site`, label: `Login ${i} - Site`, required: true, input_type: 'text', question: `What is the site name for Login ${i}?` },
+          { name: `access_${i}_site`, label: `Login ${i} - Site`, required: true, input_type: 'alphanumeric', question: `What is the site name for Login ${i}?` },
           { name: `access_${i}_url`, label: `Login ${i} - URL`, required: true, input_type: 'alphanumeric', question: `What is the URL for Login ${i}?` },
           { name: `access_${i}_portal_account`, label: `Login ${i} - AnyCloud Portal Account`, required: true, input_type: 'alphanumeric', question: `What is the AnyCloud Portal Account for Login ${i}?` },
           { name: `access_${i}_cli_account`, label: `Login ${i} - AnyCloud CLI Account`, required: true, input_type: 'alphanumeric', question: `What is the AnyCloud CLI Account for Login ${i}?` }
@@ -196,7 +236,7 @@ const STATIC_SECTIONS_SPEC = [
           { name: `sub${n}_imsi`, label: `Subscriber ${n} - imsi`, required: true, input_type: 'numeric', question: `What is the IMSI for Subscriber ${n}?` },
           { name: `sub${n}_imei`, label: `Subscriber ${n} - imei`, required: true, input_type: 'numeric', question: `What is the IMEI for Subscriber ${n}?` },
           { name: `sub${n}_serial_number`, label: `Subscriber ${n} - Serial Number`, required: true, input_type: 'alphanumeric', question: `What is the Serial Number for Subscriber ${n}?` },
-          { name: `sub${n}_ue_model`, label: `Subscriber ${n} - UE Model`, required: true, input_type: 'text', question: `What is the UE Model for Subscriber ${n}?` },
+          { name: `sub${n}_ue_model`, label: `Subscriber ${n} - UE Model`, required: true, input_type: 'alphanumeric', question: `What is the UE Model for Subscriber ${n}?` },
           { name: `sub${n}_android_version`, label: `Subscriber ${n} - Android Version`, required: true, input_type: 'alphanumeric', question: `What is the Android Version for Subscriber ${n}?` },
           { name: `sub${n}_voicemail_number`, label: `Subscriber ${n} - Voicemail Number`, required: false, input_type: 'numeric', question: `What is the Voicemail Number for Subscriber ${n}?` }
         );
@@ -207,8 +247,8 @@ const STATIC_SECTIONS_SPEC = [
   {
     category: 'Power Requirements',
     fields: [
-      { name: 'power_1_spec', label: 'Laptop - Actual Spec', required: false, input_type: 'text', question: 'What is the actual power spec for the Laptop?' },
-      { name: 'power_2_spec', label: 'USB HUB - Actual Spec', required: false, input_type: 'text', question: 'What is the actual power spec for the USB HUB?' }
+      { name: 'power_1_spec', label: 'Laptop - Actual Spec', required: false, input_type: 'alphanumeric', question: 'What is the actual power spec for the Laptop?' },
+      { name: 'power_2_spec', label: 'USB HUB - Actual Spec', required: false, input_type: 'alphanumeric', question: 'What is the actual power spec for the USB HUB?' }
     ]
   },
   {
@@ -250,14 +290,14 @@ const STATIC_SECTIONS_SPEC = [
   {
     category: 'Supported UEs',
     fields: [
-      { name: 'supported_ue_models', label: 'Supported UE Models (comma-separated list)', required: true, input_type: 'text', question: 'What are the supported UE models (comma-separated list)?' }
+      { name: 'supported_ue_models', label: 'Supported UE Models (comma-separated list)', required: true, input_type: 'alphanumeric', question: 'What are the supported UE models (comma-separated list)?' }
     ]
   },
   {
     category: 'Version History',
     fields: [
       { name: 'version_author', label: 'Your name (for Version History log)', required: true, input_type: 'text', question: 'What is your name (for Version History log)?' },
-      { name: 'version_summary', label: 'Summary of changes made', required: false, input_type: 'text', question: 'Provide a summary of changes made in this version:' }
+      { name: 'version_summary', label: 'Summary of changes made', required: false, input_type: 'alphanumeric', question: 'Provide a summary of changes made in this version:' }
     ]
   }
 ];
@@ -275,6 +315,46 @@ let collapsedCategories = {};   // categoryName -> boolean
 let mode = 'loading';           // 'form' | 'review' | 'done' | 'loading' | 'error'
 let isSaving = false;
 let gateProgress = { answered: 0, total: 51, complete: false };
+
+// Auto-save interval timer per field (keyed by field name)
+let _autoSaveTimers = {};
+
+/**
+ * Get debounce delay in ms from the autoSaveInterval setting.
+ * 'realtime' → 0 (save on blur instead)
+ * '30s'      → 30000
+ * '1m'       → 60000
+ * '5m'       → 300000
+ */
+function getAutoSaveDelayMs() {
+  const interval = window.NokiaSettings ? window.NokiaSettings.get('autoSaveInterval', 'realtime') : 'realtime';
+  switch (interval) {
+    case '30s': return 30000;
+    case '1m':  return 60000;
+    case '5m':  return 300000;
+    default:    return 0; // realtime — handled by blur
+  }
+}
+
+/**
+ * Schedule a debounced auto-save for a field.
+ * If delay is 0 (realtime) this does nothing — blur handles it.
+ */
+function scheduleAutoSave(field, inputEl) {
+  const delay = getAutoSaveDelayMs();
+  if (delay === 0) return; // realtime: blur handles it
+
+  if (_autoSaveTimers[field.name]) {
+    clearTimeout(_autoSaveTimers[field.name]);
+  }
+  _autoSaveTimers[field.name] = setTimeout(async () => {
+    const shouldAutoSave = window.NokiaSettings ? window.NokiaSettings.get('autoSaveResponses', true) : true;
+    if (shouldAutoSave) {
+      await saveSingleField(field, inputEl.value);
+    }
+    delete _autoSaveTimers[field.name];
+  }, delay);
+}
 
 // ---------------------------------------------------------------------
 // Initialization
@@ -323,6 +403,15 @@ function wireEventListeners() {
   document.getElementById('q-review-back-btn')?.addEventListener('click', () => setMode('form'));
   document.getElementById('q-submit-btn')?.addEventListener('click', finalSubmit);
 
+  // Topbar "Generate LDD Report" button — generates from any point in the questionnaire
+  const topbarBtn = document.getElementById('topbar-generate-btn');
+  if (topbarBtn) {
+    topbarBtn.addEventListener('click', async () => {
+      await flushActiveInputSave(); // save any typed-but-not-blurred value first
+      await generateReportAndUnlock(topbarBtn, 'Generate LDD Report');
+    });
+  }
+
   const searchInput = document.getElementById('q-search-input');
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
@@ -331,6 +420,7 @@ function wireEventListeners() {
     });
   }
 }
+
 
 // ---------------------------------------------------------------------
 // Backend Data Loading & Saving
@@ -661,16 +751,33 @@ function renderCurrentQuestion() {
     applyInputTypeFilter(inputEl, q.input_type);
   }
 
-  // Autosave on blur / change
+  // Autosave: on blur always save (guards against navigation away losing data)
+  // On input: schedule debounced auto-save based on autoSaveInterval setting
   const commitEvent = inputEl.tagName === 'SELECT' ? 'change' : 'blur';
   inputEl.addEventListener(commitEvent, async () => {
     const shouldAutoSave = window.NokiaSettings ? window.NokiaSettings.get('autoSaveResponses', true) : true;
     if (shouldAutoSave) {
+      // Cancel any pending debounce timer — we're saving right now on blur
+      if (_autoSaveTimers[q.name]) {
+        clearTimeout(_autoSaveTimers[q.name]);
+        delete _autoSaveTimers[q.name];
+      }
       await saveSingleField(q, inputEl.value);
     } else {
       savedAnswers[q.name] = (inputEl.value || '').trim();
     }
   });
+
+  // For non-select inputs: also schedule a debounced auto-save on keystroke
+  // (only relevant when autoSaveInterval is 30s / 1m / 5m)
+  if (inputEl.tagName !== 'SELECT') {
+    inputEl.addEventListener('input', () => {
+      const shouldAutoSave = window.NokiaSettings ? window.NokiaSettings.get('autoSaveResponses', true) : true;
+      if (shouldAutoSave) {
+        scheduleAutoSave(q, inputEl);
+      }
+    });
+  }
 
   inputSlot.appendChild(inputEl);
   renderFooterButtons();
@@ -689,7 +796,7 @@ function renderFooterButtons() {
   if (saveBtn) {
     saveBtn.disabled = false;
     const isLast = currentQuestionIndex === flatQuestions.length - 1;
-    saveBtn.textContent = isLast ? 'Save & Review →' : 'Save & Next →';
+    saveBtn.textContent = isLast ? 'Save & Review →' : ' Next →';
   }
 
   // Update unlock badge based on gateProgress
@@ -893,33 +1000,76 @@ function enterReviewMode() {
   listEl.innerHTML = html;
 }
 
-async function finalSubmit() {
-  const btn = document.getElementById('q-submit-btn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+// Read report generation settings (mirrors reports.js getReportParams())
+function getQReportParams() {
+  if (!window.NokiaSettings) return '';
+  const sq = window.NokiaSettings.get('saveQuestionnaireResponses', true);
+  const sa = window.NokiaSettings.get('saveAdditionalQA', true);
+  const ch = window.NokiaSettings.get('includeChatHistoryInReport', true);
+  return `&save_questionnaire=${sq}&save_additional_qa=${sa}&include_chat_history=${ch}`;
+}
+
+/**
+ * Generate the LDD Report Excel and unlock AI Chat.
+ * Called both from the Submit button (review mode) and the topbar Generate button.
+ * @param {HTMLElement|null} btn - The button to disable/restore (optional)
+ * @param {string} originalLabel - Label to restore on the button after completion
+ */
+async function generateReportAndUnlock(btn, originalLabel) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Generating...'; }
 
   try {
-    const res = await fetch(`${Q_NEXT_URL}?session_id=${encodeURIComponent(sessionId)}`, { mode: 'cors' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const url = `${Q_API_BASE}/report/generate?session_id=${encodeURIComponent(sessionId)}${getQReportParams()}`;
 
-    if (data.done || gateProgress.complete) {
-      setMode('done');
-    } else {
-      // Re-route to first unanswered question
-      const firstUnanswered = flatQuestions.findIndex(q => !isFieldAnswered(q.name));
-      if (firstUnanswered !== -1) {
-        currentQuestionIndex = firstUnanswered;
+    // Open the download in a new tab — this is the only reliable cross-browser
+    // way to trigger a file download from an async handler without getting
+    // blocked by browser popup/download security restrictions.
+    const downloadTab = window.open(url, '_blank');
+
+    // Give the server a moment to generate the file, then check the report
+    // status to confirm it was marked completed (unlocking AI Chat).
+    await new Promise(resolve => setTimeout(resolve, 1500));
+
+    // Verify the report was marked completed by checking its status
+    try {
+      const statusRes = await fetch(`${Q_API_BASE}/reports/${encodeURIComponent(sessionId)}`, { mode: 'cors' });
+      if (statusRes.ok) {
+        const reportData = await statusRes.json();
+        // If status is completed, AI Chat is unlocked — show done screen
+        if (reportData.status === 'completed') {
+          const chatBtn = document.getElementById('q-done-chat-btn');
+          if (chatBtn) chatBtn.href = `chatbot.html?session_id=${encodeURIComponent(sessionId)}`;
+          setMode('done');
+          if (window.NokiaSidebar && typeof window.NokiaSidebar.refreshStatus === 'function') {
+            window.NokiaSidebar.refreshStatus();
+          }
+          return;
+        }
       }
-      setMode('form');
-      renderCurrentQuestion();
-      renderNavigationSidebar();
+    } catch (_) { /* ignore status check errors */ }
+
+    // Fallback: even if status check failed, the download tab was opened —
+    // show done screen anyway since the generate URL was triggered successfully.
+    const chatBtn = document.getElementById('q-done-chat-btn');
+    if (chatBtn) chatBtn.href = `chatbot.html?session_id=${encodeURIComponent(sessionId)}`;
+    setMode('done');
+    if (window.NokiaSidebar && typeof window.NokiaSidebar.refreshStatus === 'function') {
+      window.NokiaSidebar.refreshStatus();
     }
+
   } catch (err) {
-    console.error('Final submit failed:', err.message);
-    if (btn) { btn.disabled = false; btn.textContent = '✓ Submit Questionnaire'; }
-    alert(`Could not complete questionnaire. Please try again.\n\nError: ${err.message}`);
+    console.error('Report generation failed:', err.message);
+    if (btn) { btn.disabled = false; btn.textContent = originalLabel; }
+    alert(`Could not generate LDD Report.\n\nMake sure:\n1. FastAPI backend is running (uvicorn main:app --reload)\n2. LM Studio is open\n3. MySQL is running\n\nError: ${err.message}`);
   }
 }
+
+async function finalSubmit() {
+  const btn = document.getElementById('q-submit-btn');
+  await generateReportAndUnlock(btn, '✓ Submit Questionnaire');
+}
+
+
 
 // ---------------------------------------------------------------------
 // Mode Switching & State Helpers

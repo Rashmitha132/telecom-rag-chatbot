@@ -185,7 +185,12 @@
       document.documentElement.classList.toggle('theme-dark', isDark);
     }
 
-    // 2. Topbar Subtitle (AI Model)
+    // 2. Compact interface
+    if (document.body) {
+      document.body.classList.toggle('compact-interface', Boolean(current.compactInterface));
+    }
+
+    // 3. Topbar Subtitle (AI Model)
     const modelName = current.aiModel || 'Llama 3.2';
     document.querySelectorAll('.app-topbar-sub').forEach(el => {
       el.innerHTML = `Powered by ${escapeHtml(modelName)} &bull; Running on LM Studio`;

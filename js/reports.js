@@ -33,6 +33,51 @@ function escapeHtmlR(text) {
   return div.innerHTML;
 }
 
+/**
+ * Show a brief toast notification at the bottom-right of the screen.
+ * Respects the notifyReportGenerated / notifyReportUpdated settings.
+ * @param {string} message   - Text to display
+ * @param {'success'|'info'|'error'} type
+ */
+function showToast(message, type = 'success') {
+  // Build or reuse the toast container
+  let container = document.getElementById('reports-toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'reports-toast-container';
+    container.style.cssText = [
+      'position:fixed', 'bottom:24px', 'right:24px', 'z-index:99999',
+      'display:flex', 'flex-direction:column', 'gap:8px', 'pointer-events:none'
+    ].join(';');
+    document.body.appendChild(container);
+  }
+
+  const colors = { success: '#0a6640', info: '#0057a8', error: '#b91c1c' };
+  const icons  = { success: '✓', info: 'ℹ', error: '✕' };
+  const bg = colors[type] || colors.info;
+
+  const toast = document.createElement('div');
+  toast.style.cssText = [
+    `background:${bg}`, 'color:#fff', 'border-radius:8px',
+    'padding:10px 18px', 'font-size:14px', 'font-weight:500',
+    'box-shadow:0 4px 16px rgba(0,0,0,0.18)',
+    'opacity:0', 'transition:opacity 0.25s ease',
+    'pointer-events:auto', 'max-width:320px'
+  ].join(';');
+  toast.textContent = `${icons[type] || ''} ${message}`;
+  container.appendChild(toast);
+
+  // Fade in
+  requestAnimationFrame(() => { toast.style.opacity = '1'; });
+
+  // Fade out and remove after 3.5s
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
+
 async function loadReports() {
   const listEl = document.getElementById('reports-list');
   const emptyEl = document.getElementById('reports-empty');
@@ -186,6 +231,10 @@ async function generateExcel(sessionId) {
   }
 
   try {
+    // Check if this is first-time generate or re-generate (for toast text)
+    const existingReport = allReports.find(r => r.session_id === sessionId);
+    const isFirstGenerate = !existingReport || existingReport.status !== 'completed';
+
     const res = await fetch(`${REPORTS_API_BASE}/report/generate?session_id=${sessionId}${getReportParams()}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
@@ -206,8 +255,17 @@ async function generateExcel(sessionId) {
     if (window.NokiaSidebar && typeof window.NokiaSidebar.refreshStatus === 'function') {
       window.NokiaSidebar.refreshStatus();
     }
+
+    // Show toast notification based on settings
+    if (window.NokiaSettings) {
+      if (isFirstGenerate && window.NokiaSettings.get('notifyReportGenerated', true)) {
+        showToast('✅ LDD Report generated and downloaded!', 'success');
+      } else if (!isFirstGenerate && window.NokiaSettings.get('notifyReportUpdated', true)) {
+        showToast('🔄 LDD Report updated and re-downloaded!', 'success');
+      }
+    }
   } catch (err) {
-    alert(`Could not generate report: ${err.message}`);
+    showToast(`Could not generate report: ${err.message}`, 'error');
   }
 
   if (btn) {
@@ -215,6 +273,7 @@ async function generateExcel(sessionId) {
     btn.textContent = originalText;
   }
 }
+
 
 function toggleReportMenu(event, sessionId) {
   event.stopPropagation();

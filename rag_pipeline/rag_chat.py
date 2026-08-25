@@ -44,13 +44,14 @@ def load_retriever():
 def build_prompt(question, retrieved_chunks, answers=None, additional_qa=None, response_style="balanced"):
     context_parts = []
 
-    # 1. Retrieved technical documentation chunks
+    # 1. Retrieved technical documentation chunks (keep compact to ensure fast LLM responses)
     if retrieved_chunks:
         docs_text = "\n\n".join(
-            f"[Source: {c.metadata.get('file_name')}]\n{c.text}"
-            for c in retrieved_chunks
+            f"[Source: {getattr(c, 'metadata', {}).get('file_name', 'Doc')}]\n{getattr(c, 'text', str(c))[:600]}"
+            for c in (retrieved_chunks[:2] if isinstance(retrieved_chunks, list) else [])
         )
-        context_parts.append(f"### Technical Documentation:\n{docs_text}")
+        if docs_text:
+            context_parts.append(f"### Technical Documentation:\n{docs_text}")
 
     # 2. LDD Report Site Answers (when enabled)
     if answers:
@@ -93,26 +94,57 @@ MODEL_NAME_MAP = {
 }
 
 
+def get_active_lm_model():
+    """Query LM Studio to find which model is currently loaded in memory."""
+    for host in ("http://127.0.0.1:1234", "http://localhost:1234"):
+        try:
+            r = requests.get(f"{host}/v1/models", timeout=2)
+            if r.ok:
+                models = [m["id"] for m in r.json().get("data", []) if "embed" not in m.get("id", "").lower()]
+                if models:
+                    return models[0]
+        except Exception:
+            continue
+    return "llama-3.2-3b-instruct"
+
+
 def ask_lm_studio(prompt, model=None, temperature=0.7):
-    lm_model = MODEL_NAME_MAP.get(model, "llama-3.2-3b-instruct") if model else "llama-3.2-3b-instruct"
+    # Determine the model loaded in LM Studio
+    active_model = get_active_lm_model()
+    preferred = MODEL_NAME_MAP.get(model) if model else None
+    
+    # If the user-selected model matches what's loaded, use it; otherwise use whatever is actively loaded
+    lm_model = preferred if (preferred and preferred == active_model) else active_model
+
     try:
         temp = float(temperature) if temperature is not None else 0.7
     except (ValueError, TypeError):
         temp = 0.7
 
-    response = requests.post(
-        LM_STUDIO_URL,
-        json={
-            "model": lm_model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": temp,
-        },
-        timeout=120,
-    )
-    if not response.ok:
-        print(f"\n[LM Studio error {response.status_code}]: {response.text}\n")
-    response.raise_for_status()
-    return response.json()["choices"][0]["message"]["content"]
+    payload = {
+        "model": lm_model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": temp,
+        "max_tokens": 350,
+    }
+
+    last_err = None
+    for url in ("http://127.0.0.1:1234/v1/chat/completions", "http://localhost:1234/v1/chat/completions"):
+        try:
+            response = requests.post(url, json=payload, timeout=45)
+            if response.status_code == 404 or (not response.ok and "model" in response.text.lower()):
+                payload["model"] = active_model
+                response = requests.post(url, json=payload, timeout=45)
+            if response.ok:
+                return response.json()["choices"][0]["message"]["content"].strip()
+            else:
+                last_err = f"LM Studio HTTP {response.status_code}: {response.text}"
+        except Exception as e:
+            last_err = str(e)
+            continue
+
+    raise RuntimeError(f"Could not get response from LM Studio: {last_err}")
+
 
 
 def main():

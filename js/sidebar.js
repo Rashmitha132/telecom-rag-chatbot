@@ -169,20 +169,28 @@ function lockCardHtml(progress) {
         <a class="app-status-btn" href="reports.html">Go to Reports</a>
       </div>`;
   }
+  const active = getActiveReport();
   if (progress.complete) {
+    const chatHref = active && active.sessionId
+      ? `chatbot.html?session_id=${encodeURIComponent(active.sessionId)}`
+      : 'chatbot.html';
     return `
       <div class="app-status-card unlocked">
         <div class="app-status-icon">${SIDEBAR_ICONS.unlock}</div>
-        <div class="app-status-title">AI Chat is unlocked</div>
-        <div class="app-status-text">You can now ask questions based on your completed LDD report.</div>
+        <div class="app-status-title">🟢 Report generated</div>
+        <div class="app-status-text">AI Chat is unlocked for ${escapeSidebarText(progress._reportName || 'active report')}.</div>
+        <a class="app-status-btn" href="${chatHref}">Go to AI Chat</a>
       </div>`;
   }
+  const questionnaireHref = active && active.sessionId
+    ? `questionnaire.html?session_id=${encodeURIComponent(active.sessionId)}`
+    : 'reports.html';
   return `
     <div class="app-status-card locked">
       <div class="app-status-icon">${SIDEBAR_ICONS.lock}</div>
-      <div class="app-status-title">Complete all ${progress.total} questions to unlock AI Chat.</div>
-      <div class="app-status-text">${progress.answered} / ${progress.total} answered so far.</div>
-      <a class="app-status-btn" href="chatbot.html">Continue Questionnaire</a>
+      <div class="app-status-title">🔴 Report not generated yet</div>
+      <div class="app-status-text">${progress.answered} / ${progress.total} questions answered so far.</div>
+      <a class="app-status-btn" href="${questionnaireHref}">Go to Questionnaire</a>
     </div>`;
 }
 
@@ -196,19 +204,24 @@ function updateNewChatButton(progress, activeKey) {
   const newChatBtn = document.getElementById('sidebar-new-chat-btn');
   if (!newChatBtn) return;
 
+  const active = getActiveReport();
+
   if (progress && progress.complete) {
     newChatBtn.disabled = false;
-    newChatBtn.title = '';
+    newChatBtn.title = 'Start a fresh conversation';
     newChatBtn.onclick = () => {
       if (activeKey === 'chat' && typeof window.startNewChat === 'function') {
         window.startNewChat();
       } else {
-        window.location.href = 'chatbot.html';
+        const targetUrl = active && active.sessionId
+          ? `chatbot.html?session_id=${encodeURIComponent(active.sessionId)}`
+          : 'chatbot.html';
+        window.location.href = targetUrl;
       }
     };
   } else {
     newChatBtn.disabled = true;
-    newChatBtn.title = 'Complete the questionnaire to unlock New Chat';
+    newChatBtn.title = 'Generate report to unlock New Chat';
   }
 }
 

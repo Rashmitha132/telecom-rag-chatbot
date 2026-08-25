@@ -75,9 +75,9 @@ _TEXT_HAS_DIGIT_RE = re.compile(r"\d")
 
 FIELD_TYPES = {
     # Logical Design Data - General
-    "ldd_version_build": "alphanumeric",
-    "ldd_system_type": "text",
-    "ldd_site_name": "text",
+    "ldd_version_build": "alphanumeric",   # e.g. "12", "v1.2.3", "ABC_12"
+    "ldd_system_type": "text",             # e.g. "Standalone", "NSA" — letters only
+    "ldd_site_name": "text",               # e.g. "Helsinki Site" — letters only
     "ldd_anycloud_tenant_name": "alphanumeric",
     "ldd_anycloud_cnf_namespace": "alphanumeric",
     "ldd_anycloud_admin_namespace": "alphanumeric",
@@ -85,24 +85,24 @@ FIELD_TYPES = {
     "ldd_hostname": "alphanumeric",
 
     # Logical Design Data - FAFCNF Pre-Requisites
-    "prereq_caas_resources": "text",
-    "prereq_kubeconfig": "text",
+    "prereq_caas_resources": "alphanumeric",     # e.g. "4 vCPU, 8GB RAM"
+    "prereq_kubeconfig": "alphanumeric",         # file paths contain / and digits
     "prereq_namespace": "alphanumeric",
     "prereq_container_registry": "alphanumeric",
-    "prereq_networking_plugin_types": "text",
-    "prereq_networking_citm": "text",
-    "prereq_networking_egress": "text",
-    "prereq_prerequisite_charts": "text",
+    "prereq_networking_plugin_types": "text",    # e.g. "Multus, SR-IOV" — letters only
+    "prereq_networking_citm": "alphanumeric",    # config values may have digits/ports
+    "prereq_networking_egress": "alphanumeric",  # config values may have digits
+    "prereq_prerequisite_charts": "alphanumeric", # e.g. "helm-v3.2", "chart-1.0"
     "prereq_networking_dns": "alphanumeric",
     "prereq_networking_vip": "alphanumeric",
-    "prereq_certificates": "text",
+    "prereq_certificates": "text",               # cert names are letters only
     "prereq_node_labels": "alphanumeric",
     "prereq_node_storage": "alphanumeric",
     "prereq_node_ports": "alphanumeric",
-    "prereq_logs": "text",
-    "prereq_node_edge_pods": "text",
-    "prereq_storage": "text",
-    "prereq_node_timezone": "text",
+    "prereq_logs": "alphanumeric",               # log paths/levels may have digits
+    "prereq_node_edge_pods": "alphanumeric",     # pod specs may have digits
+    "prereq_storage": "alphanumeric",            # e.g. "100Gi", "500Mi"
+    "prereq_node_timezone": "alphanumeric",      # e.g. "UTC+5:30", "GMT-8"
 
     # Networks and VLANs - Network Services
     "svc_dns_primary": "ip",
@@ -111,12 +111,12 @@ FIELD_TYPES = {
     "svc_ntp2": "ip",
 
     # Power Requirements
-    "power_1_spec": "text",
-    "power_2_spec": "text",
+    "power_1_spec": "alphanumeric",   # e.g. "65W, 19V DC"
+    "power_2_spec": "alphanumeric",   # e.g. "45W USB-C"
 
     # Version History
-    "version_author": "text",
-    "version_summary": "text",
+    "version_author": "text",         # full name — letters only
+    "version_summary": "alphanumeric", # may contain version numbers, dates
 
     # Rack and Cabling Details
     "rack_leafswitch1_uposition": "alphanumeric",
@@ -132,7 +132,7 @@ FIELD_TYPES = {
     "rack_compute1_port": "alphanumeric",
 
     # Supported UEs
-    "supported_ue_models": "text",
+    "supported_ue_models": "alphanumeric",  # e.g. "Galaxy S21, iPhone 14"
 
     # Dynamic control questions (never written to a cell, but still
     # submitted through the same endpoint, so still need a type)
@@ -155,10 +155,10 @@ _DYNAMIC_SUFFIX_TYPES = [
     # (regex matching the field name, type)
 
     # --- Subnet Allocation: net_{i}_* ---
-    (re.compile(r"^net_\d+_network$"), "text"),
+    (re.compile(r"^net_\d+_network$"), "alphanumeric"),  # e.g. "NET_1", "VLAN-10"
     (re.compile(r"^net_\d+_vlan_id$"), "numeric"),
     (re.compile(r"^net_\d+_gateway$"), "ip"),
-    (re.compile(r"^net_\d+_routed_pe$"), "text"),
+    (re.compile(r"^net_\d+_routed_pe$"), "text"),        # Yes/No — letters only
 
     # --- IP Assignments: ipassign_{i}_* ---
     (re.compile(r"^ipassign_\d+_host$"), "alphanumeric"),
@@ -167,11 +167,11 @@ _DYNAMIC_SUFFIX_TYPES = [
     (re.compile(r"^ipassign_\d+_mask$"), "ip"),
     (re.compile(r"^ipassign_\d+_gateway$"), "ip"),
     (re.compile(r"^ipassign_\d+_fqdn$"), "alphanumeric"),
-    (re.compile(r"^ipassign_\d+_remark$"), "text"),
+    (re.compile(r"^ipassign_\d+_remark$"), "alphanumeric"),  # free remarks may have digits
 
     # --- Access Details: access_{i}_* ---
     (re.compile(r"^access_\d+_login$"), "alphanumeric"),
-    (re.compile(r"^access_\d+_site$"), "text"),
+    (re.compile(r"^access_\d+_site$"), "alphanumeric"),      # site names may have digits
     (re.compile(r"^access_\d+_url$"), "alphanumeric"),
     (re.compile(r"^access_\d+_portal_account$"), "alphanumeric"),
     (re.compile(r"^access_\d+_cli_account$"), "alphanumeric"),
@@ -181,12 +181,12 @@ _DYNAMIC_SUFFIX_TYPES = [
     (re.compile(r"^sub\d+_imsi$"), "numeric"),
     (re.compile(r"^sub\d+_imei$"), "numeric"),
     (re.compile(r"^sub\d+_serial_number$"), "alphanumeric"),
-    (re.compile(r"^sub\d+_ue_model$"), "text"),
+    (re.compile(r"^sub\d+_ue_model$"), "alphanumeric"),      # e.g. "Samsung A52"
     (re.compile(r"^sub\d+_android_version$"), "alphanumeric"),
     (re.compile(r"^sub\d+_voicemail_number$"), "numeric"),
 
     # --- Resources (PODs): pod_{i}_* ---
-    (re.compile(r"^pod_\d+_required$"), "text"),
+    (re.compile(r"^pod_\d+_required$"), "text"),             # Yes/No — letters only
     (re.compile(r"^pod_\d+_name$"), "alphanumeric"),
     (re.compile(r"^pod_\d+_cpu_vcpu$"), "numeric"),
     (re.compile(r"^pod_\d+_memory_mi$"), "numeric"),

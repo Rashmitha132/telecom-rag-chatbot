@@ -51,31 +51,21 @@
       <div class="chat-grid" id="locked-view" style="display:none;">
         <aside class="chat-side-panel">
           <div class="side-card">
-            <h3>Start a New Chat</h3>
-            <p class="side-card-sub">Select an LDD report to begin.</p>
+            <h3>Select LDD Report</h3>
+            <p class="side-card-sub">Choose a report to view status and chat.</p>
             <select class="report-select" id="report-select-locked"></select>
           </div>
 
           <div class="side-card">
-            <h3>Report Progress</h3>
-            <p class="side-card-sub">You must complete all <span class="gate-total">51</span> questions to unlock AI Chat.</p>
-
-            <div class="progress-ring-wrap">
-              <svg viewBox="0 0 120 120" class="progress-ring">
-                <circle cx="60" cy="60" r="54" class="progress-ring-track"></circle>
-                <circle cx="60" cy="60" r="54" class="progress-ring-fill" id="progress-ring-fill"></circle>
-              </svg>
-              <div class="progress-ring-label">
-                <span class="progress-ring-num" id="progress-ring-answered">0</span>
-                <span class="progress-ring-den">/ <span class="gate-total">51</span></span>
-              </div>
+            <h3>Report Status</h3>
+            <div class="report-status-badge not-generated" id="report-status-badge">
+              <span class="status-dot">🔴</span>
+              <span class="status-text" id="report-status-text">Report not generated yet</span>
             </div>
-
-            <div class="progress-pct-line" id="progress-pct-line">0% Completed</div>
-            <div class="progress-bar-track">
-              <div class="progress-bar-fill" id="progress-bar-fill"></div>
-            </div>
-            <div class="progress-remaining" id="progress-remaining">51 questions remaining</div>
+            <p class="side-card-sub" style="margin-top: 12px; margin-bottom: 12px;">
+              <strong id="locked-answered-count">0</strong> / <strong class="gate-total">51</strong> questions answered.
+            </p>
+            <button class="app-primary-btn small" id="locked-go-questionnaire-btn" style="width: 100%;">📄 Go to Questionnaire</button>
           </div>
 
           <div class="side-card unlock-preview-card">
@@ -92,7 +82,7 @@
         <section class="chat-main-panel locked-panel">
           <div class="locked-panel-icon">🔒</div>
           <h2>AI Chat is Locked</h2>
-          <p class="locked-panel-copy" id="locked-panel-copy">You need to complete all <span class="gate-total">51</span> questions in your questionnaire to unlock AI Chat.</p>
+          <p class="locked-panel-copy" id="locked-panel-copy">Generate your LDD Report to unlock AI Chat for this session.</p>
 
           <div class="locked-info-box">
             <div class="locked-info-title">ℹ️ Why is it locked?</div>
@@ -102,16 +92,16 @@
           <div class="locked-info-box">
             <div class="locked-info-title">How to unlock AI Chat?</div>
             <ol>
-              <li>Complete all <span class="gate-total">51</span> questions in the questionnaire.</li>
-              <li>Add any additional questions and provide your answers (optional).</li>
-              <li>Once completed, return here to start chatting with AI.</li>
+              <li>Open the questionnaire and answer your project's questions.</li>
+              <li>Click <strong>Generate LDD Report</strong> at any point (in the questionnaire or topbar).</li>
+              <li>Once generated, return here to chat with AI using your report data.</li>
             </ol>
           </div>
 
           <button class="app-primary-btn" id="go-to-questionnaire-btn">📄 Go to Questionnaire</button>
 
           <div class="locked-input-row">
-            <input type="text" class="locked-input" disabled placeholder="AI Chat will be available once you complete all questions.">
+            <input type="text" class="locked-input" disabled placeholder="AI Chat will be available once your report is generated.">
             <button class="locked-send-btn" disabled>➤</button>
           </div>
           <div class="ai-disclaimer">AI can make mistakes. Always verify important information.</div>
@@ -122,12 +112,19 @@
       <div class="chat-grid" id="unlocked-view" style="display:none;">
         <aside class="chat-side-panel">
           <div class="side-card">
+            <h3>Active Report</h3>
+            <p class="side-card-sub">Switch reports or start a new conversation.</p>
+            <select class="report-select" id="report-select-unlocked"></select>
+            <button class="app-outline-btn small" id="new-chat-report-btn">+ New Chat</button>
+          </div>
+
+          <div class="side-card">
             <h3>Chat Context</h3>
             <div class="context-row">
               <div class="context-row-icon">📄</div>
               <div>
-                <div class="context-row-title"><span class="gate-total">51</span> Questionnaire Responses</div>
-                <div class="context-row-sub">Completed</div>
+                <div class="context-row-title"><span id="unlocked-answered-count">0</span> / <span class="gate-total">51</span> Answers</div>
+                <div class="context-row-sub">LDD Questionnaire</div>
               </div>
             </div>
             <div class="context-row">

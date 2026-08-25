@@ -287,3 +287,27 @@ body.theme-dark .qform-input:focus {
 body.theme-dark .modal-overlay {
   background: rgba(0, 0, 0, 0.6);
 }
+
+/* ============================================================
+   COMPACT INTERFACE
+   Applied via body.compact-interface when the user enables the
+   "Compact Interface" toggle in Settings → Notifications & Appearance.
+   Reduces padding and font sizes to fit more content on screen.
+   ============================================================ */
+body.compact-interface .app-page {
+  padding: 18px 24px;
+}
+body.compact-interface .app-page-head {
+  margin-bottom: 16px;
+}
+body.compact-interface .app-page-head h1 {
+  font-size: 22px;
+}
+body.compact-interface .app-topbar {
+  padding: 10px 24px;
+}
+body.compact-interface .app-primary-btn,
+body.compact-interface .app-outline-btn {
+  padding: 8px 14px;
+  font-size: 13px;
+}

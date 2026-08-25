@@ -8,16 +8,7 @@ html, body { height: 100%; overflow: hidden; }
 .app-main { height: 100vh; overflow: hidden; }
 .app-page { overflow-y: auto; height: 100%; }
 
-/* Reserve horizontal space for the fixed-position sidebar (260px, see
-   sidebar.css). Without this, #sidebar-root collapses to 0 width in the
-   flex layout since its child is position:fixed. */
-#sidebar-root {
-  width: 260px;
-  flex-shrink: 0;
-}
-@media (max-width: 840px) {
-  #sidebar-root { width: 0; }
-}
+
 
 .profile-card {
   background: var(--bg-card);
