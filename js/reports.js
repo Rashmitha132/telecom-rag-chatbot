@@ -5,6 +5,15 @@
  * create new reports, add/view/delete additional Q&A, generate/preview
  * Excel, and delete reports. All numbers (51/51 etc.) come from
  * /questionnaire/progress — nothing here hardcodes the gate total.
+ *
+ * NOTE (this revision): "complete" / unlocked no longer means all 51
+ * gate questions were answered — it now means an LDD report has been
+ * generated at least once for this session (see main.py: /report/generate
+ * marks LddReport.status = "completed"). generateExcel() below was
+ * changed from a raw navigation into a fetch+blob-download so that,
+ * right after a successful generate, we can refresh the reports list
+ * and tell the sidebar to re-check unlock status immediately instead
+ * of waiting for the next full page load.
  */
 
 const REPORTS_API_BASE = 'http://127.0.0.1:8000';
@@ -23,6 +32,51 @@ function escapeHtmlR(text) {
   div.textContent = text == null ? '' : text;
   return div.innerHTML;
 }
+
+/**
+ * Show a brief toast notification at the bottom-right of the screen.
+ * Respects the notifyReportGenerated / notifyReportUpdated settings.
+ * @param {string} message   - Text to display
+ * @param {'success'|'info'|'error'} type
+ */
+function showToast(message, type = 'success') {
+  // Build or reuse the toast container
+  let container = document.getElementById('reports-toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'reports-toast-container';
+    container.style.cssText = [
+      'position:fixed', 'bottom:24px', 'right:24px', 'z-index:99999',
+      'display:flex', 'flex-direction:column', 'gap:8px', 'pointer-events:none'
+    ].join(';');
+    document.body.appendChild(container);
+  }
+
+  const colors = { success: '#0a6640', info: '#0057a8', error: '#b91c1c' };
+  const icons  = { success: '✓', info: 'ℹ', error: '✕' };
+  const bg = colors[type] || colors.info;
+
+  const toast = document.createElement('div');
+  toast.style.cssText = [
+    `background:${bg}`, 'color:#fff', 'border-radius:8px',
+    'padding:10px 18px', 'font-size:14px', 'font-weight:500',
+    'box-shadow:0 4px 16px rgba(0,0,0,0.18)',
+    'opacity:0', 'transition:opacity 0.25s ease',
+    'pointer-events:auto', 'max-width:320px'
+  ].join(';');
+  toast.textContent = `${icons[type] || ''} ${message}`;
+  container.appendChild(toast);
+
+  // Fade in
+  requestAnimationFrame(() => { toast.style.opacity = '1'; });
+
+  // Fade out and remove after 3.5s
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
 
 async function loadReports() {
   const listEl = document.getElementById('reports-list');
@@ -141,6 +195,7 @@ function renderReports() {
           <button class="app-outline-btn small" onclick="continueQuestionnaire('${sid}', '${safeName.replace(/'/g, "\\'")}')">✎ Edit Report</button>
           <button class="app-outline-btn small" onclick="previewReport('${sid}')">👁 Preview Report</button>
           <button class="app-outline-btn small" onclick="generateExcel('${sid}')">⬇ Generate Excel Report</button>
+          <button class="app-outline-btn small report-delete-action-btn" onclick="openDeleteReportModal('${sid}', '${safeName.replace(/'/g, "\\'")}')">🗑 Delete Report</button>
         </div>
       </div>`;
   }).join('');
@@ -148,16 +203,78 @@ function renderReports() {
 
 function continueQuestionnaire(sessionId, name) {
   NokiaSidebar.setActiveReport(sessionId, name);
-  window.location.href = 'chatbot.html';
+  window.location.href = `questionnaire.html?session_id=${encodeURIComponent(sessionId)}`;
+}
+
+function getReportParams() {
+  if (!window.NokiaSettings) return '';
+  const sq = window.NokiaSettings.get('saveQuestionnaireResponses', true);
+  const sa = window.NokiaSettings.get('saveAdditionalQA', true);
+  const ch = window.NokiaSettings.get('includeChatHistoryInReport', true);
+  return `&save_questionnaire=${sq}&save_additional_qa=${sa}&include_chat_history=${ch}`;
 }
 
 function previewReport(sessionId) {
-  window.open(`${REPORTS_API_BASE}/report/generate?session_id=${sessionId}`, '_blank');
+  window.open(`${REPORTS_API_BASE}/report/generate?session_id=${sessionId}${getReportParams()}`, '_blank');
 }
 
-function generateExcel(sessionId) {
-  window.location.href = `${REPORTS_API_BASE}/report/generate?session_id=${sessionId}`;
+// Generating a report is now what unlocks AI Chat (see main.py:
+// /report/generate marks the report "completed"), so this can no
+// longer be a raw navigation — we need to know the request finished
+// successfully, then refresh both the reports list and the sidebar's
+// lock/unlock state right away instead of waiting for a reload.
+async function generateExcel(sessionId) {
+  const btn = event?.target;
+  const originalText = btn ? btn.textContent : null;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Generating...';
+  }
+
+  try {
+    // Check if this is first-time generate or re-generate (for toast text)
+    const existingReport = allReports.find(r => r.session_id === sessionId);
+    const isFirstGenerate = !existingReport || existingReport.status !== 'completed';
+
+    const res = await fetch(`${REPORTS_API_BASE}/report/generate?session_id=${sessionId}${getReportParams()}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `LDD_${sessionId}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+
+    // Report now exists → refresh the reports list (status/progress
+    // badges) and tell the sidebar to re-check unlock status live,
+    // instead of it staying stale until the next full page load.
+    await loadReports();
+    if (window.NokiaSidebar && typeof window.NokiaSidebar.refreshStatus === 'function') {
+      window.NokiaSidebar.refreshStatus();
+    }
+
+    // Show toast notification based on settings
+    if (window.NokiaSettings) {
+      if (isFirstGenerate && window.NokiaSettings.get('notifyReportGenerated', true)) {
+        showToast('✅ LDD Report generated and downloaded!', 'success');
+      } else if (!isFirstGenerate && window.NokiaSettings.get('notifyReportUpdated', true)) {
+        showToast('🔄 LDD Report updated and re-downloaded!', 'success');
+      }
+    }
+  } catch (err) {
+    showToast(`Could not generate report: ${err.message}`, 'error');
+  }
+
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
 }
+
 
 function toggleReportMenu(event, sessionId) {
   event.stopPropagation();
@@ -170,18 +287,46 @@ document.addEventListener('click', () => {
   document.querySelectorAll('.report-menu.show').forEach(m => m.classList.remove('show'));
 });
 
-async function deleteReport(sessionId) {
-  if (!confirm('Delete this report? This removes it from your Reports list (the underlying answers and Excel file are kept). This cannot be undone from here.')) return;
+let pendingDeleteSessionId = null;
+
+function openDeleteReportModal(sessionId, reportName) {
+  pendingDeleteSessionId = sessionId;
+  const msg = document.getElementById('delete-report-message');
+  if (msg) {
+    const safeDisplay = reportName || 'this report';
+    msg.innerHTML = `Are you sure you want to delete <strong>${escapeHtmlR(safeDisplay)}</strong>? This will remove the report from your active workspace list.`;
+  }
+  document.getElementById('delete-report-modal')?.classList.add('show');
+}
+
+function closeDeleteReportModal() {
+  pendingDeleteSessionId = null;
+  document.getElementById('delete-report-modal')?.classList.remove('show');
+}
+
+async function confirmDeleteReportAction() {
+  if (!pendingDeleteSessionId) return;
+  const sessionId = pendingDeleteSessionId;
+  closeDeleteReportModal();
+
   try {
     const res = await fetch(`${REPORTS_API_BASE}/reports/${sessionId}`, { method: 'DELETE' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const active = NokiaSidebar.getActiveReport();
     if (active && active.sessionId === sessionId) NokiaSidebar.clearActiveReport();
+    showToast('🗑 Report deleted successfully', 'info');
     await loadReports();
-    NokiaSidebar.renderSidebar('reports');
+    if (window.NokiaSidebar && typeof window.NokiaSidebar.renderSidebar === 'function') {
+      window.NokiaSidebar.renderSidebar('reports');
+    }
   } catch (err) {
-    alert(`Could not delete report: ${err.message}`);
+    showToast(`Could not delete report: ${err.message}`, 'error');
   }
+}
+
+async function deleteReport(sessionId) {
+  const rep = allReports.find(r => r.session_id === sessionId);
+  openDeleteReportModal(sessionId, rep ? rep.name : 'this report');
 }
 
 // ---- Create report ----

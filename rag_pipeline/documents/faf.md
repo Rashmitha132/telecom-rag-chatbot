@@ -1,9 +1,5 @@
 # FAF (Full Automation Framework)
 
-> PLACEHOLDER CONTENT — replace with real details once available from the team.
-> Some context inferred from the LDD_University_Connect.xlsx template (FAFCNF,
-> AnyCloud Tenant, CaaS resources) — confirm accuracy with the team.
-
 ## What it is
 FAF (Full Automation Framework) is a fully automated testing framework that covers
 end-to-end test execution, typically deployed on cloud-native infrastructure

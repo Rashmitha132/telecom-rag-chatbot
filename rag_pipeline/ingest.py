@@ -27,20 +27,23 @@ COLLECTION_NAME = "nokia_testing_docs"
 
 
 def main():
-    print(f"Loading documents from: {DOCS_DIR}")
-    documents = SimpleDirectoryReader(DOCS_DIR).load_data()
-    print(f"Loaded {len(documents)} document(s).")
+    print(f"Loading markdown documents from: {DOCS_DIR}")
+    documents = SimpleDirectoryReader(DOCS_DIR, required_exts=[".md"]).load_data()
+    print(f"Loaded {len(documents)} document(s): {[d.metadata.get('file_name') for d in documents]}")
 
     # Embedding model — lightweight, runs fine on CPU-only laptops
     print("Loading embedding model (bge-small-en-v1.5)...")
     Settings.embed_model = HuggingFaceEmbedding(model_name="BAAI/bge-small-en-v1.5")
 
-    # We don't need an LLM here, only embeddings — avoid llama-index
-    # trying to default to OpenAI.
     Settings.llm = None
 
-    # Set up persistent local ChromaDB
+    # Set up persistent local ChromaDB (clean slate)
     chroma_client = chromadb.PersistentClient(path=CHROMA_DIR)
+    try:
+        chroma_client.delete_collection(COLLECTION_NAME)
+        print(f"Cleared existing collection '{COLLECTION_NAME}'")
+    except Exception:
+        pass
     chroma_collection = chroma_client.get_or_create_collection(COLLECTION_NAME)
     vector_store = ChromaVectorStore(chroma_collection=chroma_collection)
     storage_context = StorageContext.from_defaults(vector_store=vector_store)

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>History - Nokia ABC Testing Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/app-shell.css">
+<link rel="stylesheet" href="css/history.css">
+</head>
+<body class="history-page">
+
+<div class="app-shell-layout">
+  <!-- Shared sidebar component (same as reports.html, chatbot.html,
+       questionnaire.html). Do NOT hardcode sidebar markup here — it
+       drifts out of sync with js/sidebar.js over time. -->
+  <div id="sidebar-root"></div>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="app-topbar-brand">
+        <div class="app-topbar-logo">NOKIA</div>
+        <div>
+          <div class="app-topbar-title">ABC Testing Assistant <span class="app-version-badge">v1.0</span></div>
+          <div class="app-topbar-sub">Powered by Llama 3.2 &bull; Running on LM Studio</div>
+        </div>
+      </div>
+      <div class="app-topbar-actions">
+        <div class="app-connected-badge"><span class="dot"></span>Connected</div>
+        <button class="app-generate-btn" id="topbar-generate-btn">Generate LDD Report</button>
+      </div>
+    </header>
+
+    <main class="app-page">
+
+      <div class="history-page-head">
+        <h1>Conversation History</h1>
+        <p>View and continue your previous conversations with the AI assistant.</p>
+      </div>
+
+      <div class="history-toolbar">
+        <div class="history-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" id="historySearchInput" placeholder="Search conversations...">
+        </div>
+
+        <div class="history-select-wrap">
+          <select class="history-select" id="historyReportSelect">
+            <option value="all">All Reports</option>
+          </select>
+        </div>
+
+        <div class="history-select-wrap">
+          <svg class="leading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <select class="history-select with-icon" id="historyDateSelect">
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="last7">Last 7 Days</option>
+            <option value="last30">Last 30 Days</option>
+          </select>
+        </div>
+
+        <button type="button" class="history-clear-btn" id="historyClearFiltersBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+          Clear Filters
+        </button>
+      </div>
+
+      <div id="historyStateContainer" style="display:none;"></div>
+      <div class="history-list" id="historyList"></div>
+      <div class="history-pagination" id="historyPagination"></div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Report Sessions / Recents Modal -->
+<div class="modal-overlay" id="conversation-summary-modal">
+  <div class="conversation-summary-modal-card recents-modal-card">
+    <div class="recents-modal-header">
+      <div>
+        <div class="summary-modal-badge" id="modal-report-badge">🌐 General Telecom Assistant</div>
+        <h2 class="recents-title">Recents</h2>
+        <div class="recents-subtitle" id="modal-summary-time">Click any chat session to open what was discussed</div>
+      </div>
+      <button class="modal-close-btn" id="modal-close-btn" title="Close">&times;</button>
+    </div>
+
+    <!-- Recents list of all separate sessions under this report -->
+    <div class="recents-sessions-list" id="modal-recents-list">
+      <!-- Session Items rendered dynamically -->
+    </div>
+
+    <div class="summary-modal-footer mini-footer">
+      <button class="modal-cancel-btn" id="modal-cancel-btn">Close</button>
+      <a class="app-primary-btn" id="modal-start-new-chat-btn" href="chatbot.html" style="text-decoration:none;">
+        <span>+ Start New Chat</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/settings-store.js"></script>
+<script src="js/history.js"></script>
+</body>
+</html>

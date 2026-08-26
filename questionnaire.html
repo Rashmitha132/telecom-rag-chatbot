@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LDD Questionnaire - Nokia ABC Testing Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/app-shell.css">
+<link rel="stylesheet" href="css/questionnaire.css">
+</head>
+<body>
+
+<div class="app-shell-layout">
+  <div id="sidebar-root"></div>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="app-topbar-brand">
+        <div class="app-topbar-logo">NOKIA</div>
+        <div>
+          <div class="app-topbar-title">ABC Testing Assistant <span class="app-version-badge">v1.0</span></div>
+          <div class="app-topbar-sub">Powered by Llama 3.2 &bull; Running on LM Studio</div>
+        </div>
+      </div>
+      <div class="app-topbar-actions">
+        <div class="app-connected-badge"><span class="dot"></span>Connected</div>
+        <button class="app-generate-btn" id="topbar-generate-btn">Generate LDD Report</button>
+      </div>
+    </header>
+
+    <main class="app-page q-page">
+
+      <!-- Loading State -->
+      <div class="q-loading-state" id="q-loading-state">
+        <div class="q-spinner"></div>
+        <div>Loading your questionnaire...</div>
+      </div>
+
+      <!-- Error State -->
+      <div class="q-error-state" id="q-error-state" style="display:none;"></div>
+
+      <!-- Main Questionnaire Modal Container -->
+      <div class="q-modal-card" id="q-modal-card" style="display:none;">
+        
+        <!-- Left-side Navigation Panel -->
+        <aside class="q-sidebar-panel">
+          
+          <!-- Panel Header -->
+          <div class="q-panel-header">
+            <div class="q-panel-brand">
+              <svg class="q-panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                <path d="M9 12h6"/>
+                <path d="M9 16h6"/>
+              </svg>
+              <span class="q-panel-title">Questionnaire</span>
+              <span class="q-report-badge" id="q-report-name"></span>
+            </div>
+            <button class="q-close-btn" id="q-exit-btn" title="Exit to Reports" aria-label="Exit">✕</button>
+          </div>
+
+          <!-- Progress Section -->
+          <div class="q-progress-box">
+            <div class="q-prog-row">
+              <span class="q-prog-label">Questionnaire progress: <strong id="q-prog-answered">0</strong> / <strong id="q-prog-total">0</strong> completed</span>
+            </div>
+            <div class="q-prog-remaining" id="q-prog-remaining">0 questions remaining</div>
+            <div class="q-progress-track">
+              <div class="q-progress-fill" id="q-progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Search Questions -->
+          <div class="q-search-wrapper">
+            <div class="q-search-box">
+              <svg class="q-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input type="text" id="q-search-input" placeholder="Search questions..." autocomplete="off">
+            </div>
+          </div>
+
+          <!-- Dynamic Accordion / Question List -->
+          <div class="q-nav-list" id="q-nav-list">
+            <!-- Populated dynamically by questionnaire.js -->
+          </div>
+
+        </aside>
+
+        <!-- Right-side Main Question Area -->
+        <section class="q-main-area">
+
+          <!-- ===== FORM MODE ===== -->
+          <div id="q-form-mode" class="q-mode-container">
+            
+            <!-- Top Section Header -->
+            <div class="q-top-header">
+              <div class="q-section-breadcrumb" id="q-section-breadcrumb">LOGICAL DESIGN DATA</div>
+              <div class="q-question-counter" id="q-question-counter">Question 1 of 51</div>
+            </div>
+
+            <!-- Question Body -->
+            <div class="q-question-body">
+              <div class="q-field-sublabel" id="q-field-sublabel">VERSION (BUILD)</div>
+              <h2 class="q-field-title" id="q-field-title">What is the version (build) number?</h2>
+
+              <!-- Dynamic Input Component -->
+              <div class="q-input-slot" id="q-input-slot">
+                <!-- Textarea / Input / Select / Radio injected dynamically -->
+              </div>
+
+              <!-- Inline Validation Error & Live Hints -->
+              <div class="q-field-feedback" id="q-field-feedback" style="display:none;"></div>
+            </div>
+
+            <!-- Bottom Action Bar -->
+            <div class="q-action-bar">
+              <button class="q-btn q-btn-prev" id="q-prev-btn">← Previous</button>
+              <button class="q-btn q-btn-save" id="q-save-btn">Save &amp; Next →</button>
+              <button class="q-btn q-btn-cancel" id="q-cancel-btn">Cancel</button>
+            </div>
+
+          </div>
+
+          <!-- ===== REVIEW MODE ===== -->
+          <div id="q-review-mode" class="q-mode-container" style="display:none;">
+            <div class="q-review-head">
+              <h2>Review Your Answers</h2>
+              <p>Check everything below before submitting. You can edit any question before you confirm.</p>
+            </div>
+            <div class="q-review-list" id="q-review-list"></div>
+            
+            <div class="q-action-bar q-review-action-bar">
+              <button class="q-btn q-btn-prev" id="q-review-back-btn">← Back to Questions</button>
+              <button class="q-btn q-btn-save" id="q-submit-btn">✓ Submit Questionnaire</button>
+            </div>
+          </div>
+
+          <!-- ===== DONE MODE ===== -->
+          <div id="q-done-mode" class="q-mode-container" style="display:none;">
+            <div class="q-done-content">
+              <div class="q-done-icon">✅</div>
+              <h2>Questionnaire Complete</h2>
+              <p>All questions have been submitted successfully. Your LDD report data is ready.</p>
+              <div class="q-done-actions">
+                <a class="app-primary-btn" id="q-done-chat-btn" href="chatbot.html">Go to AI Chat</a>
+                <a class="app-outline-btn" href="reports.html">Back to Reports</a>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/settings-store.js"></script>
+<script src="js/questionnaire.js"></script>
+</body>
+</html>

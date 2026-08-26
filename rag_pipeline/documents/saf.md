@@ -1,7 +1,5 @@
 # SAF (Sanity Automation Framework)
 
-> PLACEHOLDER CONTENT — replace with real details once available from the team.
-
 ## What it is
 SAF (Sanity Automation Framework) is an automated framework focused on quick sanity
 checks — fast, lightweight tests that confirm core functionality works before deeper

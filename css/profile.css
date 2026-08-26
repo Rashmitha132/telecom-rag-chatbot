@@ -1,0 +1,228 @@
+/* css/profile.css
+   Styles for profile.html only. Uses shared design tokens from
+   app-shell.css/sidebar.css. Scoped selectors only — nothing here can
+   leak onto other pages. */
+
+/* Keep sidebar + topbar visually fixed: only the page content scrolls. */
+html, body { height: 100%; overflow: hidden; }
+.app-main { height: 100vh; overflow: hidden; }
+.app-page { overflow-y: auto; height: 100%; }
+
+
+
+.profile-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.profile-card h3 {
+  margin: 0 0 18px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Identity card */
+.identity-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.identity-avatar-wrap { flex-shrink: 0; }
+.identity-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2b5ff0, #6c4bf4);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 700;
+}
+.identity-main { flex: 1; min-width: 200px; }
+.identity-main h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; color: var(--text); }
+.identity-email { font-size: 13.5px; color: var(--text-muted); }
+.identity-edit-btn { flex-shrink: 0; }
+
+/* Two column layout: Personal Information | Account Information */
+.profile-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: stretch;
+}
+.profile-two-col .profile-card { margin-bottom: 0; display: flex; flex-direction: column; }
+.profile-two-col .profile-card:last-child .info-rows { flex: 1; }
+
+/* Inline editable Personal Information form */
+.pform-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin: 14px 0 6px;
+}
+.pform-label:first-of-type { margin-top: 0; }
+.pform-input {
+  width: 100%;
+  font-size: 14px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #f8faff;
+  outline: none;
+  box-sizing: border-box;
+}
+.pform-input:focus { border-color: var(--nokia-blue); background: white; }
+.pform-input.invalid { border-color: #dc2626; background: #fef2f2; }
+.pform-error {
+  color: #b91c1c;
+  font-size: 11.5px;
+  margin-top: 4px;
+  display: none;
+}
+.pform-error.show { display: block; }
+.pform-save-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+.pform-save-btn { width: auto; }
+.pform-saved-note {
+  font-size: 12.5px;
+  color: var(--green);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.pform-saved-note.show { opacity: 1; }
+
+/* Info rows (Account Information) */
+.info-rows { display: flex; flex-direction: column; }
+.info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+}
+.info-row:last-child { border-bottom: none; }
+.info-row-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-muted);
+}
+.info-row-value { font-weight: 600; color: var(--text); text-align: right; }
+.info-row-value.active-dot { display: flex; align-items: center; gap: 6px; color: var(--green); }
+.info-row-value .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+/* Current LDD Workspace card */
+.workspace-card h3 { margin-bottom: 16px; }
+.workspace-empty {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  padding: 6px 0;
+}
+.workspace-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1.6fr auto auto;
+  gap: 24px;
+  align-items: center;
+}
+.ws-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+.ws-value { font-size: 14.5px; font-weight: 700; color: var(--text); }
+.ws-progress-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.ws-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2b5ff0, #6c4bf4);
+  border-radius: 999px;
+}
+.ws-lock-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  display: inline-block;
+}
+.ws-lock-badge.locked { background: var(--amber-bg); color: var(--amber-text); }
+.ws-lock-badge.unlocked { background: var(--green-bg); color: var(--green); }
+.ws-open-btn {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--nokia-blue);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  padding: 8px 14px;
+  border-radius: 10px;
+  white-space: nowrap;
+  display: inline-block;
+  margin-top: 8px;
+}
+.ws-open-btn:hover { background: var(--nokia-blue-pale); }
+
+/* Account action rows */
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.account-row:last-of-type { border-bottom: none; }
+.account-row:hover { background: var(--bg); }
+.account-row-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+  background: var(--nokia-blue-pale);
+}
+.account-row-icon.signout { background: #fee2e2; }
+.account-row-text { flex: 1; }
+.account-row-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.account-row.danger .account-row-title { color: #dc2626; }
+.account-row-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+.account-row-chevron { color: var(--text-light); font-size: 18px; }
+.account-row-note {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+@media (max-width: 900px) {
+  .profile-two-col { grid-template-columns: 1fr; }
+  .workspace-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 700px) {
+  .identity-card { flex-direction: column; align-items: flex-start; }
+  .identity-edit-btn { width: 100%; }
+  .workspace-grid { grid-template-columns: 1fr; }
+}

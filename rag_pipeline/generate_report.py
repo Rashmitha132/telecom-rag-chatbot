@@ -333,6 +333,59 @@ def generate(session_id: str, output_dir: str = DEFAULT_OUTPUT_DIR) -> str:
       separate "Additional Questions" sheet, fully rewritten from the
       current DB rows on every generation (see _write_additional_questions).
     """
+def _write_chat_history(wb, session_id: str):
+    """Writes this session's AI conversation history into a dedicated
+    'Chat History' sheet."""
+    try:
+        from database import SessionLocal
+        from models import ChatHistory
+        db = SessionLocal()
+        try:
+            messages = (
+                db.query(ChatHistory)
+                .filter(ChatHistory.session_id == session_id)
+                .order_by(ChatHistory.created_at.asc())
+                .all()
+            )
+            if not messages:
+                return
+
+            sheet_name = "Chat History"
+            if sheet_name in wb.sheetnames:
+                ws = wb[sheet_name]
+                if ws.max_row > 1:
+                    ws.delete_rows(2, ws.max_row - 1)
+            else:
+                ws = wb.create_sheet(sheet_name)
+                ws["A1"] = "Timestamp"
+                ws["B1"] = "Role"
+                ws["C1"] = "Message"
+                ws.column_dimensions["A"].width = 22
+                ws.column_dimensions["B"].width = 12
+                ws.column_dimensions["C"].width = 60
+
+            for idx, m in enumerate(messages, start=2):
+                ts = m.created_at.strftime("%Y-%m-%d %H:%M:%S") if m.created_at else ""
+                ws.cell(row=idx, column=1, value=ts)
+                ws.cell(row=idx, column=2, value=m.role.capitalize())
+                ws.cell(row=idx, column=3, value=m.message)
+        finally:
+            db.close()
+    except Exception as e:
+        print(f"Warning: Could not write chat history to Excel: {e}")
+
+
+def generate(
+    session_id: str,
+    output_dir: str = DEFAULT_OUTPUT_DIR,
+    save_questionnaire: bool = True,
+    save_additional_qa: bool = True,
+    include_chat_history: bool = True,
+) -> str:
+    """
+    Fills mapped cells with this session's latest questionnaire answers and
+    saves the result. Follows user preference toggles from Settings.
+    """
     if not os.path.exists(TEMPLATE_PATH):
         raise FileNotFoundError(
             f"Template not found at {TEMPLATE_PATH}. Place LDD_University_Connect.xlsx "
@@ -357,27 +410,29 @@ def generate(session_id: str, output_dir: str = DEFAULT_OUTPUT_DIR) -> str:
     # Static header, written once per generation, not driven by an answer.
     wb[UE_SHEET]["A1"] = "Supported UE Models"
 
-    changed = is_first_generation
-    for field_name, value in answers.items():
-        if field_name in _CONTROL_FIELDS:
-            continue  # control field, not written anywhere
-        if field_name not in session_cell_map:
-            continue  # e.g. version_author / version_summary, handled separately below
-        sheet_name, cell_ref = session_cell_map[field_name]
-        # cell_ref is either a single "A5" string or a list ["A5", "C5"]
-        # for fields written to two cells (e.g. duplicated U-Position
-        # column in Sheet1).
-        cell_refs = cell_ref if isinstance(cell_ref, list) else [cell_ref]
-        for ref in cell_refs:
-            target_cell = wb[sheet_name][ref]
-            if target_cell.value != value:
-                changed = True
-            target_cell.value = value
+    if save_questionnaire:
+        changed = is_first_generation
+        for field_name, value in answers.items():
+            if field_name in _CONTROL_FIELDS:
+                continue  # control field, not written anywhere
+            if field_name not in session_cell_map:
+                continue  # e.g. version_author / version_summary, handled separately below
+            sheet_name, cell_ref = session_cell_map[field_name]
+            cell_refs = cell_ref if isinstance(cell_ref, list) else [cell_ref]
+            for ref in cell_refs:
+                target_cell = wb[sheet_name][ref]
+                if target_cell.value != value:
+                    changed = True
+                target_cell.value = value
 
-    if changed:
-        _append_version_history_row(wb[VERSION_SHEET], answers)
+        if changed:
+            _append_version_history_row(wb[VERSION_SHEET], answers)
 
-    _write_additional_questions(wb, session_id)
+    if save_additional_qa:
+        _write_additional_questions(wb, session_id)
+
+    if include_chat_history:
+        _write_chat_history(wb, session_id)
 
     wb.save(output_path)
     return output_path
