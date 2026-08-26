@@ -78,7 +78,7 @@ function completeLogin(profileData) {
   showAlert('Authentication successful! Redirecting...', 'success');
 
   setTimeout(() => {
-    window.location.href = 'chatbot.html';
+    window.location.href = 'solution-discovery.html';
   }, 600);
 }
 

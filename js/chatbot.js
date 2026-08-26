@@ -122,6 +122,16 @@ async function loadReportsAndInit() {
   }
 
   await onReportPicked(targetSessionId);
+
+  const initialPrompt = params.get('prompt');
+  if (initialPrompt) {
+    const input = document.getElementById('user-input');
+    if (input) {
+      input.value = initialPrompt;
+      autoResize(input);
+      sendMessage();
+    }
+  }
 }
 
 function populateReportDropdown() {

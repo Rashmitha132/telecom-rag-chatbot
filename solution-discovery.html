@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solution Discovery &bull; Nokia CNS Testing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="css/app-shell.css">
+  <link rel="stylesheet" href="css/solution-discovery.css">
+</head>
+<body>
+
+<div class="app-shell-layout">
+  <!-- Shared Sidebar Root -->
+  <div id="sidebar-root"></div>
+
+  <!-- Main Application Workspace -->
+  <div class="app-main">
+    
+    <!-- Top Bar -->
+    <header class="app-topbar">
+      <div class="app-topbar-brand">
+        <div class="app-topbar-logo">NOKIA</div>
+        <div>
+          <div class="app-topbar-title">CNS Testing Assistant <span class="app-version-badge">Discovery</span></div>
+          <div class="app-topbar-sub">Solution Offerings &bull; RMTS / MiniTAF / TAF</div>
+        </div>
+      </div>
+      <div class="app-topbar-actions">
+        <div class="app-connected-badge"><span class="dot"></span>Connected</div>
+        <button class="app-generate-btn" onclick="NokiaSolutionDiscovery.launchQuestionnaire()">Start Questionnaire →</button>
+      </div>
+    </header>
+
+    <!-- Solution Discovery Content Surface -->
+    <main class="solution-discovery-page">
+
+      <!-- ================= 1. USER JOURNEY STEPPER ================= -->
+      <section class="journey-stepper-strip">
+        <div class="journey-steps">
+          <div class="journey-step active">
+            <span class="journey-step-num">01</span>
+            <span>Explore Solutions</span>
+          </div>
+          <span class="journey-arrow">→</span>
+          <div class="journey-step">
+            <span class="journey-step-num">02</span>
+            <span>Find Your Fit</span>
+          </div>
+          <span class="journey-arrow">→</span>
+          <div class="journey-step">
+            <span class="journey-step-num">03</span>
+            <span>Questionnaire</span>
+          </div>
+          <span class="journey-arrow">→</span>
+          <div class="journey-step">
+            <span class="journey-step-num">04</span>
+            <span>Results &amp; CIQ</span>
+          </div>
+        </div>
+
+        <div class="journey-stage-badge">
+          <span class="journey-stage-dot"></span>
+          <span>Step 01 &bull; Solution Discovery</span>
+        </div>
+      </section>
+
+      <!-- ================= 2. HERO SECTION ================= -->
+      <section class="solution-hero">
+        <div class="solution-hero-content">
+          <div class="hero-pill-badge">
+            <span class="hero-pill-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            </span>
+            <span>Nokia CNS Testing Frameworks</span>
+          </div>
+
+          <h1>CNS Testing &amp; Solution Offerings</h1>
+          
+          <p class="solution-hero-subtitle">
+            Explore Nokia's testing solutions or let the assistant help you identify the most suitable option for your network before proceeding to the detailed engineering questionnaire.
+          </p>
+
+          <div class="solution-hero-actions">
+            <button class="btn-hero-primary" id="hero-explore-btn">
+              <span>Explore Solutions</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
+            </button>
+            <button class="btn-hero-secondary" id="hero-fit-btn">
+              <span>Help Me Choose</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </button>
+          </div>
+
+          <div class="hero-banner-note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Initial discovery phase &bull; The detailed customer questionnaire follows once you select your path.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 3. SOLUTION OFFERINGS SECTION ================= -->
+      <section class="solution-section-wrap" id="section-offerings">
+        <div class="section-title-group">
+          <div class="section-label">Core Offerings</div>
+          <h2 class="section-heading">Available Testing Solutions</h2>
+          <p class="section-subtext">Review Nokia's three primary testing approaches tailored for lab, staging, and production validation.</p>
+        </div>
+
+        <div class="offerings-cards-grid">
+          
+          <!-- Offering 01: RMTS -->
+          <div class="offering-card">
+            <div class="offering-card-header">
+              <span class="offering-index">01</span>
+              <span class="offering-tag">Manual &bull; Exploratory</span>
+            </div>
+            <div class="offering-title-area">
+              <h3 class="offering-code">RMTS</h3>
+              <div class="offering-fullname">Remote Manual Test Solution</div>
+            </div>
+            <p class="offering-desc">
+              Engineer-driven manual execution without automation script overhead. Optimized for exploratory validation, early-stage feature tests, and complex edge cases.
+            </p>
+            <ul class="offering-highlights">
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Zero script automation overhead</span>
+              </li>
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>High flexibility for on-the-fly checks</span>
+              </li>
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Direct testbed interaction</span>
+              </li>
+            </ul>
+            <button class="offering-explore-btn" data-explore="rmts">
+              <span>Explore RMTS</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <!-- Offering 02: MiniTAF -->
+          <div class="offering-card">
+            <div class="offering-card-header">
+              <span class="offering-index">02</span>
+              <span class="offering-tag">Sanity &bull; Fast Gate</span>
+            </div>
+            <div class="offering-title-area">
+              <h3 class="offering-code">MiniTAF</h3>
+              <div class="offering-fullname">Mini Test Automation Framework</div>
+            </div>
+            <p class="offering-desc">
+              Automated sanity testing framework designed to rapidly verify that critical telecom interfaces and core services are healthy post-build before committing to deep cycles.
+            </p>
+            <ul class="offering-highlights">
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Fast automated sanity sweep</span>
+              </li>
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Low setup &amp; maintenance overhead</span>
+              </li>
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Immediate pass/fail CI/CD gate</span>
+              </li>
+            </ul>
+            <button class="offering-explore-btn" data-explore="minitaf">
+              <span>Explore MiniTAF</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <!-- Offering 03: TAF -->
+          <div class="offering-card featured">
+            <div class="offering-card-header">
+              <span class="offering-index">03</span>
+              <span class="offering-tag">Cloud-Native &bull; Full E2E</span>
+            </div>
+            <div class="offering-title-area">
+              <h3 class="offering-code">TAF</h3>
+              <div class="offering-fullname">Test Automation Framework</div>
+            </div>
+            <p class="offering-desc">
+              Comprehensive, cloud-native automated testing framework (FAFCNF) running on AnyCloud for complete end-to-end regression, subscriber emulation, and protocol conformance.
+            </p>
+            <ul class="offering-highlights">
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Full end-to-end test automation</span>
+              </li>
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Deployed on AnyCloud / CaaS pods</span>
+              </li>
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Subscriber &amp; VLAN traffic scaling</span>
+              </li>
+            </ul>
+            <button class="offering-explore-btn" data-explore="taf">
+              <span>Explore TAF</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================= 4. COMPARISON EXPERIENCE ================= -->
+      <section class="solution-section-wrap" id="section-comparison">
+        <div class="section-title-group">
+          <div class="section-label">Solution Matrix</div>
+          <h2 class="section-heading">RMTS vs MiniTAF vs TAF Comparison</h2>
+          <p class="section-subtext">Compare automation scope, infrastructure prerequisites, and typical scenarios side-by-side.</p>
+        </div>
+
+        <div class="comparison-card">
+          <div class="comparison-table-wrapper">
+            <table class="comparison-table">
+              <thead>
+                <tr>
+                  <th class="col-feature">Dimension</th>
+                  <th class="col-offering">
+                    <div class="col-offering-header">
+                      <span class="offering-pill">RMTS</span>
+                      <span>Remote Manual Test</span>
+                    </div>
+                  </th>
+                  <th class="col-offering">
+                    <div class="col-offering-header">
+                      <span class="offering-pill">MiniTAF</span>
+                      <span>Mini Test Automation</span>
+                    </div>
+                  </th>
+                  <th class="col-offering">
+                    <div class="col-offering-header">
+                      <span class="offering-pill">TAF</span>
+                      <span>Full Test Automation</span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="cell-feature">Testing Approach</td>
+                  <td class="cell-val">
+                    <span class="comparison-tag tag-manual">Manual Execution</span><br>
+                    Human engineer conducts test steps directly.
+                  </td>
+                  <td class="cell-val">
+                    <span class="comparison-tag tag-sanity">Automated Sanity</span><br>
+                    Scripted lightweight checks.
+                  </td>
+                  <td class="cell-val">
+                    <span class="comparison-tag tag-full">Full Cloud Automation</span><br>
+                    Autonomous end-to-end framework.
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="cell-feature">Automation Scope</td>
+                  <td class="cell-val">None (Ad-hoc / Checklist driven)</td>
+                  <td class="cell-val">Sanity-level (Core interfaces &amp; baseline health)</td>
+                  <td class="cell-val">Comprehensive (Full regression, protocol, subscriber)</td>
+                </tr>
+
+                <tr>
+                  <td class="cell-feature">Execution Speed</td>
+                  <td class="cell-val">Manual engineer pacing</td>
+                  <td class="cell-val">Fast (Minutes for sanity sweep)</td>
+                  <td class="cell-val">Comprehensive automated multi-scenario runs</td>
+                </tr>
+
+                <tr>
+                  <td class="cell-feature">Setup &amp; Infra Overhead</td>
+                  <td class="cell-val">Minimal (Lab credentials &amp; test checklist)</td>
+                  <td class="cell-val">Low (Sanity scripts &amp; testbed trigger)</td>
+                  <td class="cell-val">High (AnyCloud tenant, VLANs, pod quotas, SIMs)</td>
+                </tr>
+
+                <tr>
+                  <td class="cell-feature">Prerequisites</td>
+                  <td class="cell-val">
+                    &bull; Domain test engineer<br>
+                    &bull; Lab testbed access<br>
+                    &bull; Test procedure checklist
+                  </td>
+                  <td class="cell-val">
+                    &bull; Sanity script repository<br>
+                    &bull; Test environment access<br>
+                    &bull; CI/CD trigger mechanism
+                  </td>
+                  <td class="cell-val">
+                    &bull; AnyCloud namespace &amp; credentials<br>
+                    &bull; VLANs, subnets, pod compute quotas<br>
+                    &bull; Subscriber profile definitions (LDD)
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="cell-feature">Suitable Scenarios</td>
+                  <td class="cell-val">
+                    Early feature validation, exploratory edge cases, and one-off troubleshooting.
+                  </td>
+                  <td class="cell-val">
+                    Post-deployment build sanity, quick release gate verification.
+                  </td>
+                  <td class="cell-val">
+                    5G SA/NSA regression, multi-subscriber scale validation, and lab certification.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 5. "HELP ME CHOOSE" INTERACTIVE FIT FINDER ================= -->
+      <section class="solution-section-wrap" id="section-fit-finder">
+        <div class="section-title-group">
+          <div class="section-label">Interactive Selector</div>
+          <h2 class="section-heading">Not sure which solution is right for you?</h2>
+          <p class="section-subtext">Answer a few quick questions to identify the optimal testing solution for your network setup.</p>
+        </div>
+
+        <div class="fit-finder-card">
+          <div class="fit-finder-grid">
+            
+            <!-- Left: Selection Criteria -->
+            <div class="fit-questions-area">
+              
+              <!-- Question 1 -->
+              <div class="fit-question-box">
+                <div class="fit-q-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span>1. What is your primary testing objective?</span>
+                </div>
+                <div class="fit-options-group">
+                  <label class="fit-option-label">
+                    <input type="radio" name="fit-goal" value="exploratory">
+                    <span>Ad-hoc / Exploratory testing with minimal setup (Manual)</span>
+                  </label>
+                  <label class="fit-option-label">
+                    <input type="radio" name="fit-goal" value="sanity">
+                    <span>Rapid post-deployment sanity gate (Lightweight Automation)</span>
+                  </label>
+                  <label class="fit-option-label selected">
+                    <input type="radio" name="fit-goal" value="full" checked>
+                    <span>Comprehensive end-to-end regression &amp; subscriber traffic (Full)</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Question 2 -->
+              <div class="fit-question-box">
+                <div class="fit-q-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                  <span>2. Network Architecture &amp; Core Type</span>
+                </div>
+                <div class="fit-options-group">
+                  <label class="fit-option-label">
+                    <input type="radio" name="fit-network" value="4g-lte">
+                    <span>4G LTE Legacy Lab</span>
+                  </label>
+                  <label class="fit-option-label">
+                    <input type="radio" name="fit-network" value="5g-nsa">
+                    <span>5G Non-Standalone (NSA)</span>
+                  </label>
+                  <label class="fit-option-label selected">
+                    <input type="radio" name="fit-network" value="5g-sa" checked>
+                    <span>5G Standalone (SA) Cloud-Native Core</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Question 3 -->
+              <div class="fit-question-box">
+                <div class="fit-q-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <span>3. Deployment Scale</span>
+                </div>
+                <div class="fit-options-group">
+                  <label class="fit-option-label">
+                    <input type="radio" name="fit-scale" value="single">
+                    <span>Single Lab Node / 1 Site</span>
+                  </label>
+                  <label class="fit-option-label selected">
+                    <input type="radio" name="fit-scale" value="multi-site" checked>
+                    <span>Multi-Site / Multi-Node Topology (2+ Sites)</span>
+                  </label>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Right: Dynamic Recommendation Output -->
+            <div class="fit-result-area">
+              <div>
+                <div class="fit-result-header">Recommended Testing Path</div>
+                <div class="fit-recommendation-box">
+                  <div class="fit-rec-badge" id="fit-rec-badge">Recommended: TAF</div>
+                  <h3 class="fit-rec-name" id="fit-rec-name">Test Automation Framework</h3>
+                  <p class="fit-rec-rationale" id="fit-rec-rationale">
+                    For multi-site or 5G Standalone (SA) regression testing with subscriber traffic and full test coverage, <strong>TAF (Test Automation Framework / FAFCNF)</strong> on AnyCloud is strongly recommended.
+                  </p>
+                </div>
+              </div>
+
+              <div class="fit-rec-actions">
+                <button class="btn-hero-secondary" id="fit-rec-explore-btn">
+                  <span>View Details</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </button>
+                <button class="btn-hero-primary" id="fit-rec-start-btn">
+                  <span>Continue with this Solution →</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 6. AI ASSISTANT SECTION ================= -->
+      <section class="solution-section-wrap" id="section-ai-assistant">
+        <div class="solution-ai-card">
+          <div class="ai-card-inner">
+            <div class="ai-icon-bubble">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </div>
+            <div class="ai-card-content">
+              <h3>Need help understanding the offerings?</h3>
+              <p>Ask the Telecom AI Assistant any question regarding solution capabilities, prerequisites, or architecture differences.</p>
+              
+              <div class="suggested-chips-grid">
+                <a class="query-chip-btn" href="chatbot.html?prompt=What%20is%20RMTS%20and%20how%20does%20it%20work%3F">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <span>What is RMTS?</span>
+                </a>
+
+                <a class="query-chip-btn" href="chatbot.html?prompt=Compare%20the%20available%20solutions%20RMTS%20MiniTAF%20and%20TAF">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <span>Compare the available solutions</span>
+                </a>
+
+                <a class="query-chip-btn" href="chatbot.html?prompt=What%20are%20the%20prerequisites%20and%20requirements%20for%20TAF%3F">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <span>What are the prerequisites for TAF?</span>
+                </a>
+
+                <a class="query-chip-btn" href="chatbot.html?prompt=Which%20solution%20should%20I%20choose%20for%205G%20SA%20testing%3F">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <span>Which solution should I choose?</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 7. BOTTOM CTA SECTION ================= -->
+      <section class="solution-section-wrap">
+        <div class="solution-cta-strip">
+          <div class="solution-cta-text">
+            <h2>Ready to continue?</h2>
+            <p>Proceed to the detailed customer questionnaire to configure your network topology and generate engineering parameters.</p>
+          </div>
+          <button class="btn-cta-continue" id="bottom-continue-btn">
+            <span>Continue to Questionnaire</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ================= OFFERING DETAILS MODAL ================= -->
+<div class="offering-modal-backdrop" id="offering-modal">
+  <div class="offering-modal-dialog">
+    
+    <div class="offering-modal-header">
+      <div class="modal-header-left">
+        <span class="modal-header-badge" id="modal-badge">TAF</span>
+        <div class="modal-header-titles">
+          <h2 id="modal-title">Test Automation Framework</h2>
+          <p id="modal-sub">Cloud-Native End-to-End Automation</p>
+        </div>
+      </div>
+      <button class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">&times;</button>
+    </div>
+
+    <div class="offering-modal-body">
+      
+      <!-- Overview -->
+      <div class="detail-section">
+        <div class="detail-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Overview</span>
+        </div>
+        <div class="detail-section-content" id="modal-overview-text"></div>
+      </div>
+
+      <!-- Capabilities -->
+      <div class="detail-section">
+        <div class="detail-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Capabilities</span>
+        </div>
+        <div class="detail-section-content">
+          <ul id="modal-capabilities-list"></ul>
+        </div>
+      </div>
+
+      <!-- Prerequisites -->
+      <div class="detail-section">
+        <div class="detail-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span>Prerequisites</span>
+        </div>
+        <div class="detail-section-content">
+          <ul id="modal-prereq-list"></ul>
+        </div>
+      </div>
+
+      <!-- Dependencies -->
+      <div class="detail-section">
+        <div class="detail-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+          <span>Dependencies</span>
+        </div>
+        <div class="detail-section-content">
+          <ul id="modal-dep-list"></ul>
+          <div class="detail-placeholder-note">Detailed Nokia-approved technical dependencies will be documented here as project configurations expand.</div>
+        </div>
+      </div>
+
+      <!-- Suitable Scenarios -->
+      <div class="detail-section">
+        <div class="detail-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+          <span>Suitable Scenarios</span>
+        </div>
+        <div class="detail-section-content">
+          <ul id="modal-scenarios-list"></ul>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="offering-modal-footer">
+      <button class="btn-hero-secondary" id="modal-footer-close-btn">Close</button>
+      <button class="btn-hero-primary" id="modal-start-questionnaire-btn">Continue to Questionnaire →</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Shared Application Scripts -->
+<script src="js/sidebar.js"></script>
+<script src="js/settings-store.js"></script>
+<script src="js/solution-discovery.js"></script>
+</body>
+</html>

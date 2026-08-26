@@ -1,0 +1,1084 @@
+/* css/solution-discovery.css
+   Scoped styling for Nokia CNS Solution Discovery Page
+   Strictly scoped to .solution-discovery-page and child components
+*/
+
+/* Container & Base Layout */
+.solution-discovery-page {
+  padding: 0 0 64px 0;
+  color: var(--text);
+}
+
+/* =========================================================================
+   1. USER JOURNEY STEPPER / BREADCRUMB
+   ========================================================================= */
+.journey-stepper-strip {
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  overflow-x: auto;
+}
+
+.journey-steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: max-content;
+}
+
+.journey-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.journey-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(18, 65, 145, 0.08);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.journey-step.active {
+  color: var(--nokia-blue);
+  background: var(--nokia-blue-pale);
+  font-weight: 600;
+}
+
+body.theme-dark .journey-step.active {
+  background: rgba(0, 180, 230, 0.15);
+  color: var(--nokia-accent);
+}
+
+.journey-step.active .journey-step-num {
+  background: var(--nokia-blue);
+  color: #ffffff;
+}
+
+body.theme-dark .journey-step.active .journey-step-num {
+  background: var(--nokia-accent);
+  color: #0b1528;
+}
+
+.journey-arrow {
+  color: var(--text-light);
+  font-size: 12px;
+}
+
+.journey-stage-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--nokia-blue);
+  background: rgba(18, 65, 145, 0.08);
+  padding: 4px 12px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body.theme-dark .journey-stage-badge {
+  background: rgba(0, 180, 230, 0.12);
+  color: var(--nokia-accent);
+}
+
+.journey-stage-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nokia-accent);
+  animation: pulse-dot 2s infinite ease-in-out;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+/* =========================================================================
+   2. HERO SECTION
+   ========================================================================= */
+.solution-hero {
+  position: relative;
+  background: linear-gradient(135deg, rgba(18, 65, 145, 0.06) 0%, rgba(0, 180, 230, 0.04) 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 56px 40px 48px 40px;
+  overflow: hidden;
+}
+
+body.theme-dark .solution-hero {
+  background: linear-gradient(135deg, rgba(11, 21, 40, 0.95) 0%, rgba(18, 65, 145, 0.25) 100%);
+}
+
+.solution-hero-content {
+  max-width: 920px;
+  position: relative;
+  z-index: 2;
+}
+
+.hero-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nokia-blue);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  margin-bottom: 18px;
+}
+
+body.theme-dark .hero-pill-badge {
+  color: var(--nokia-accent);
+}
+
+.hero-pill-icon {
+  display: flex;
+  align-items: center;
+}
+
+.solution-hero h1 {
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 14px 0;
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+}
+
+.solution-hero-subtitle {
+  font-size: 16.5px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin: 0 0 28px 0;
+  max-width: 760px;
+}
+
+.solution-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.btn-hero-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--nokia-blue);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 600;
+  padding: 12px 24px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(18, 65, 145, 0.25);
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.btn-hero-primary:hover {
+  background: var(--nokia-blue-light);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(18, 65, 145, 0.35);
+}
+
+.btn-hero-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card);
+  color: var(--nokia-blue);
+  font-size: 14.5px;
+  font-weight: 600;
+  padding: 12px 22px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+body.theme-dark .btn-hero-secondary {
+  color: var(--nokia-accent);
+}
+
+.btn-hero-secondary:hover {
+  background: var(--nokia-blue-pale);
+  border-color: var(--nokia-blue-light);
+  transform: translateY(-1px);
+}
+
+body.theme-dark .btn-hero-secondary:hover {
+  background: rgba(0, 180, 230, 0.12);
+}
+
+.hero-banner-note {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.hero-banner-note svg {
+  color: var(--nokia-blue);
+  flex-shrink: 0;
+}
+
+body.theme-dark .hero-banner-note svg {
+  color: var(--nokia-accent);
+}
+
+/* =========================================================================
+   3. SECTION SHARED STYLES
+   ========================================================================= */
+.solution-section-wrap {
+  padding: 44px 40px 0 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-title-group {
+  margin-bottom: 24px;
+}
+
+.section-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--nokia-blue);
+  margin-bottom: 6px;
+}
+
+body.theme-dark .section-label {
+  color: var(--nokia-accent);
+}
+
+.section-heading {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 6px 0;
+}
+
+.section-subtext {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* =========================================================================
+   4. OFFERINGS GRID & CARDS
+   ========================================================================= */
+.offerings-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.offering-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: all 0.25s ease;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.offering-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(18, 65, 145, 0.12);
+  border-color: rgba(18, 65, 145, 0.35);
+}
+
+body.theme-dark .offering-card:hover {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+  border-color: var(--nokia-accent);
+}
+
+.offering-card.featured {
+  border-top: 4px solid var(--nokia-blue);
+}
+
+body.theme-dark .offering-card.featured {
+  border-top-color: var(--nokia-accent);
+}
+
+.offering-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.offering-index {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 26px;
+  font-weight: 700;
+  color: rgba(18, 65, 145, 0.25);
+  line-height: 1;
+}
+
+body.theme-dark .offering-index {
+  color: rgba(0, 180, 230, 0.3);
+}
+
+.offering-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--nokia-blue-pale);
+  color: var(--nokia-blue);
+}
+
+body.theme-dark .offering-tag {
+  background: rgba(0, 180, 230, 0.15);
+  color: var(--nokia-accent);
+}
+
+.offering-title-area {
+  margin-bottom: 12px;
+}
+
+.offering-code {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 4px 0;
+}
+
+.offering-fullname {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--nokia-blue);
+  margin: 0;
+}
+
+body.theme-dark .offering-fullname {
+  color: var(--nokia-accent);
+}
+
+.offering-desc {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin: 0 0 20px 0;
+  flex: 1;
+}
+
+.offering-highlights {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 22px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.offering-highlights li {
+  font-size: 12.5px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.offering-highlights li svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+.offering-explore-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 16px;
+  background: rgba(18, 65, 145, 0.05);
+  color: var(--nokia-blue);
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+body.theme-dark .offering-explore-btn {
+  background: rgba(0, 180, 230, 0.08);
+  color: var(--nokia-accent);
+}
+
+.offering-explore-btn:hover {
+  background: var(--nokia-blue);
+  color: #ffffff;
+  border-color: var(--nokia-blue);
+}
+
+body.theme-dark .offering-explore-btn:hover {
+  background: var(--nokia-accent);
+  color: #0b1528;
+  border-color: var(--nokia-accent);
+}
+
+.offering-explore-btn svg {
+  transition: transform 0.2s ease;
+}
+
+.offering-explore-btn:hover svg {
+  transform: translateX(4px);
+}
+
+/* =========================================================================
+   5. OFFERING DETAILS MODAL / DRAWER
+   ========================================================================= */
+.offering-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 27, 53, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 10000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.offering-modal-backdrop.open {
+  display: flex;
+  opacity: 1;
+}
+
+.offering-modal-dialog {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 820px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  transform: translateY(20px);
+  transition: transform 0.25s ease;
+}
+
+.offering-modal-backdrop.open .offering-modal-dialog {
+  transform: translateY(0);
+}
+
+.offering-modal-header {
+  padding: 22px 28px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: linear-gradient(to right, rgba(18, 65, 145, 0.03), transparent);
+}
+
+.modal-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.modal-header-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--nokia-blue);
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 6px;
+}
+
+body.theme-dark .modal-header-badge {
+  background: var(--nokia-accent);
+  color: #0b1528;
+}
+
+.modal-header-titles h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.modal-header-titles p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 2px 0 0 0;
+}
+
+.modal-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: rgba(18, 65, 145, 0.06);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  font-size: 18px;
+  transition: all 0.15s ease;
+}
+
+.modal-close-btn:hover {
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+.offering-modal-body {
+  padding: 28px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.detail-section {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+
+.detail-section-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--nokia-blue);
+  margin: 0 0 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+body.theme-dark .detail-section-title {
+  color: var(--nokia-accent);
+}
+
+.detail-section-content {
+  font-size: 13.5px;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.detail-section-content ul {
+  margin: 6px 0 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detail-placeholder-note {
+  background: rgba(18, 65, 145, 0.05);
+  border-left: 3px solid var(--nokia-accent);
+  padding: 8px 12px;
+  border-radius: 0 6px 6px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 10px;
+  font-style: italic;
+}
+
+.offering-modal-footer {
+  padding: 16px 28px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  background: var(--bg-card);
+}
+
+/* =========================================================================
+   6. COMPARISON MATRIX
+   ========================================================================= */
+.comparison-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.comparison-table-wrapper {
+  overflow-x: auto;
+}
+
+.comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13.5px;
+}
+
+.comparison-table th,
+.comparison-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.comparison-table th {
+  background: rgba(18, 65, 145, 0.04);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+body.theme-dark .comparison-table th {
+  background: rgba(11, 21, 40, 0.6);
+}
+
+.comparison-table th.col-feature {
+  width: 22%;
+}
+
+.comparison-table th.col-offering {
+  width: 26%;
+  border-left: 1px solid var(--border);
+}
+
+.col-offering-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.offering-pill {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--nokia-blue);
+  color: #ffffff;
+}
+
+body.theme-dark .offering-pill {
+  background: var(--nokia-accent);
+  color: #0b1528;
+}
+
+.comparison-table td.cell-feature {
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(18, 65, 145, 0.015);
+}
+
+.comparison-table td.cell-val {
+  border-left: 1px solid var(--border);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.comparison-table tr:hover td {
+  background: rgba(18, 65, 145, 0.025);
+}
+
+body.theme-dark .comparison-table tr:hover td {
+  background: rgba(0, 180, 230, 0.03);
+}
+
+.comparison-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+
+.tag-manual { background: #fef3c7; color: #92400e; }
+.tag-sanity { background: #e0e7ff; color: #3730a3; }
+.tag-full   { background: #dcfce7; color: #166534; }
+
+body.theme-dark .tag-manual { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+body.theme-dark .tag-sanity { background: rgba(99, 102, 241, 0.2); color: #c7d2fe; }
+body.theme-dark .tag-full   { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+
+/* =========================================================================
+   7. "HELP ME CHOOSE" INTERACTIVE FIT FINDER
+   ========================================================================= */
+.fit-finder-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.fit-finder-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+
+.fit-questions-area {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fit-question-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+.fit-q-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fit-options-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fit-option-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.fit-option-label:hover {
+  border-color: var(--nokia-blue);
+  background: var(--nokia-blue-pale);
+}
+
+body.theme-dark .fit-option-label:hover {
+  background: rgba(0, 180, 230, 0.1);
+  border-color: var(--nokia-accent);
+}
+
+.fit-option-label input[type="radio"] {
+  accent-color: var(--nokia-blue);
+}
+
+.fit-option-label.selected {
+  border-color: var(--nokia-blue);
+  background: var(--nokia-blue-pale);
+  font-weight: 500;
+}
+
+body.theme-dark .fit-option-label.selected {
+  background: rgba(0, 180, 230, 0.15);
+  border-color: var(--nokia-accent);
+}
+
+.fit-result-area {
+  background: linear-gradient(135deg, rgba(18, 65, 145, 0.05), rgba(0, 180, 230, 0.05));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.fit-result-header {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--nokia-blue);
+  margin-bottom: 8px;
+}
+
+body.theme-dark .fit-result-header {
+  color: var(--nokia-accent);
+}
+
+.fit-recommendation-box {
+  margin: 14px 0;
+}
+
+.fit-rec-badge {
+  display: inline-block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--nokia-blue);
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+body.theme-dark .fit-rec-badge {
+  background: var(--nokia-accent);
+  color: #0b1528;
+}
+
+.fit-rec-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 8px 0;
+}
+
+.fit-rec-rationale {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.fit-rec-actions {
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+}
+
+/* =========================================================================
+   8. AI ASSISTANT SECTION
+   ========================================================================= */
+.solution-ai-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px 32px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.ai-card-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.ai-icon-bubble {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--nokia-blue-pale);
+  color: var(--nokia-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+body.theme-dark .ai-icon-bubble {
+  background: rgba(0, 180, 230, 0.15);
+  color: var(--nokia-accent);
+}
+
+.ai-card-content {
+  flex: 1;
+}
+
+.ai-card-content h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 6px 0;
+}
+
+.ai-card-content p {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  margin: 0 0 16px 0;
+  line-height: 1.5;
+}
+
+.suggested-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.query-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-decoration: none;
+}
+
+.query-chip-btn:hover {
+  background: var(--nokia-blue);
+  color: #ffffff;
+  border-color: var(--nokia-blue);
+  transform: translateY(-1px);
+}
+
+body.theme-dark .query-chip-btn:hover {
+  background: var(--nokia-accent);
+  color: #0b1528;
+  border-color: var(--nokia-accent);
+}
+
+.query-chip-btn svg {
+  color: var(--nokia-accent);
+  transition: color 0.15s ease;
+}
+
+.query-chip-btn:hover svg {
+  color: #ffffff;
+}
+
+body.theme-dark .query-chip-btn:hover svg {
+  color: #0b1528;
+}
+
+/* =========================================================================
+   9. BOTTOM CTA STRIP (CONTINUE TO QUESTIONNAIRE)
+   ========================================================================= */
+.solution-cta-strip {
+  background: linear-gradient(135deg, var(--nokia-blue-dark) 0%, var(--nokia-blue) 100%);
+  border-radius: 14px;
+  padding: 36px 40px;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  box-shadow: 0 8px 24px rgba(18, 65, 145, 0.25);
+  margin-top: 14px;
+}
+
+body.theme-dark .solution-cta-strip {
+  background: linear-gradient(135deg, #0b1528 0%, #124191 100%);
+  border: 1px solid rgba(0, 180, 230, 0.3);
+}
+
+.solution-cta-text h2 {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+  color: #ffffff;
+}
+
+.solution-cta-text p {
+  font-size: 14.5px;
+  color: rgba(255, 255, 255, 0.82);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.btn-cta-continue {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 28px;
+  background: #ffffff;
+  color: var(--nokia-blue);
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.btn-cta-continue:hover {
+  background: var(--nokia-blue-pale);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* =========================================================================
+   10. RESPONSIVE BREAKPOINTS
+   ========================================================================= */
+@media (max-width: 1080px) {
+  .offerings-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .fit-finder-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .solution-hero {
+    padding: 36px 20px;
+  }
+  .solution-hero h1 {
+    font-size: 26px;
+  }
+  .solution-section-wrap {
+    padding: 32px 20px 0 20px;
+  }
+  .journey-stepper-strip {
+    padding: 12px 20px;
+  }
+  .solution-cta-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 28px 24px;
+  }
+  .btn-cta-continue {
+    width: 100%;
+    justify-content: center;
+  }
+}
