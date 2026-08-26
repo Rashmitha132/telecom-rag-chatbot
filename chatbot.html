@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -16,174 +16,106 @@
   <div id="sidebar-root"></div>
 
   <div class="app-main">
-    <header class="app-topbar">
+    <!-- Top Bar with Integrated Controls -->
+    <header class="app-topbar chat-hero-topbar">
       <div class="app-topbar-brand">
         <div class="app-topbar-logo">NOKIA</div>
         <div>
-          <div class="app-topbar-title">ABC Testing Assistant <span class="app-version-badge">v1.0</span></div>
-          <div class="app-topbar-sub">Powered by Llama 3.2 &bull; Running on LM Studio</div>
+          <div class="app-topbar-title">Telecom AI Assistant <span class="app-version-badge">v1.0</span></div>
+          <div class="app-topbar-sub">MT / SAF / FAF Intelligence &bull; LDD Automation</div>
         </div>
       </div>
-      <div class="app-topbar-actions">
+
+      <!-- Integrated Report & Action Toolbar -->
+      <div class="chat-top-controls">
+        <div class="report-selector-pill">
+          <span class="pill-label">📊 Active Report:</span>
+          <select class="report-select-hero" id="report-select-unlocked"></select>
+        </div>
+
+        <button class="top-action-btn" id="new-chat-report-btn" title="Start a fresh conversation">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New Chat</span>
+        </button>
+
         <div class="app-connected-badge"><span class="dot"></span>Connected</div>
-        <button class="app-generate-btn" id="topbar-generate-btn">Generate LDD Report</button>
       </div>
     </header>
 
-    <main class="app-page chat-page">
+    <!-- Main Full-Width Hero Chat Surface -->
+    <main class="chat-hero-surface">
+      
+      <!-- Conversation Stream -->
+      <div class="chat-stream-container">
+        
+        <!-- Welcome Hero Section (shown when chat is new) -->
+        <div class="chat-welcome-hero" id="chat-welcome-hero">
+          <div class="welcome-badge">🤖 Nokia Assistant</div>
+          <h1 class="welcome-title">How can I assist your telecom testing today?</h1>
+          <p class="welcome-subtitle">Ask anything about Manual, Sanity, and Full Automation frameworks (MT / SAF / FAF) or explore your site's LDD report configurations.</p>
+          
+          <!-- Suggested Prompt Cards Grid -->
+          <div class="hero-suggestions-grid">
+            <div class="suggestion-card" data-prompt="What is FAF??">
+              <div class="suggestion-card-icon">🚀</div>
+              <div class="suggestion-card-content">
+                <div class="suggestion-card-title">What is FAF?</div>
+                <div class="suggestion-card-desc">Cloud-native Full Automation Framework (FAFCNF) architecture &amp; requirements.</div>
+              </div>
+            </div>
 
-      <div class="app-page-head">
-        <div>
-          <h1>AI Chat <span class="chat-lock-badge" id="chat-lock-badge">Locked</span></h1>
-          <p id="chat-page-sub">Ask questions based on your LDD report data. AI Chat will be unlocked after completing all <span id="gate-total-inline">51</span> questions.</p>
+            <div class="suggestion-card" data-prompt="What is the difference between MT, SAF and FAF?">
+              <div class="suggestion-card-icon">⚡</div>
+              <div class="suggestion-card-content">
+                <div class="suggestion-card-title">Compare MT, SAF &amp; FAF</div>
+                <div class="suggestion-card-desc">Detailed comparative breakdown of execution speed, automation, and test coverage.</div>
+              </div>
+            </div>
+
+            <div class="suggestion-card" data-prompt="Calculate UE requirements for my 3-site setup.">
+              <div class="suggestion-card-icon">📱</div>
+              <div class="suggestion-card-content">
+                <div class="suggestion-card-title">5G UE Requirements</div>
+                <div class="suggestion-card-desc">Calculate test SIMs, devices, and control-plane UE needs for multi-site setups.</div>
+              </div>
+            </div>
+
+            <div class="suggestion-card" data-prompt="Explain my LDD report in detail">
+              <div class="suggestion-card-icon">📊</div>
+              <div class="suggestion-card-content">
+                <div class="suggestion-card-title">Explain My LDD Report</div>
+                <div class="suggestion-card-desc">In-depth breakdown of subnets, IP assignments, pod quotas, and subscriber profiles.</div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="active-report-chip" id="active-report-chip" style="display:none;">
-          <span class="active-report-chip-icon">📊</span>
-          <div>
-            <div class="active-report-chip-label" id="active-report-name">—</div>
-            <div class="active-report-chip-sub">Knowledge source for AI answers</div>
-          </div>
-          <button class="report-context-btn" id="report-context-btn">Report Context ▾</button>
+
+        <!-- Messages stream -->
+        <div class="messages" id="messages"></div>
+      </div>
+
+      <!-- Floating Bottom Input Area -->
+      <div class="chat-input-wrapper">
+        <div class="chat-input-box">
+          <textarea id="user-input" rows="1" placeholder="Ask anything about telecom testing or your LDD report..."></textarea>
+          <button class="send-btn-hero" id="send-btn" aria-label="Send message">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
         </div>
+        <div class="chat-disclaimer">Nokia AI Assistant &bull; Grounded in Telecom Documentation &amp; LDD Specifications</div>
       </div>
 
-      <!-- ================= LOCKED VIEW ================= -->
-      <div class="chat-grid" id="locked-view" style="display:none;">
-        <aside class="chat-side-panel">
-          <div class="side-card">
-            <h3>Select LDD Report</h3>
-            <p class="side-card-sub">Choose a report to view status and chat.</p>
-            <select class="report-select" id="report-select-locked"></select>
-          </div>
-
-          <div class="side-card">
-            <h3>Report Status</h3>
-            <div class="report-status-badge not-generated" id="report-status-badge">
-              <span class="status-dot">🔴</span>
-              <span class="status-text" id="report-status-text">Report not generated yet</span>
-            </div>
-            <p class="side-card-sub" style="margin-top: 12px; margin-bottom: 12px;">
-              <strong id="locked-answered-count">0</strong> / <strong class="gate-total">51</strong> questions answered.
-            </p>
-            <button class="app-primary-btn small" id="locked-go-questionnaire-btn" style="width: 100%;">📄 Go to Questionnaire</button>
-          </div>
-
-          <div class="side-card unlock-preview-card">
-            <h3>What you will get after unlock</h3>
-            <ul class="unlock-checklist">
-              <li>✅ Ask unlimited questions</li>
-              <li>✅ AI answers based on your report</li>
-              <li>✅ Context-aware responses</li>
-              <li>✅ Smarter &amp; accurate insights</li>
-            </ul>
-          </div>
-        </aside>
-
-        <section class="chat-main-panel locked-panel">
-          <div class="locked-panel-icon">🔒</div>
-          <h2>AI Chat is Locked</h2>
-          <p class="locked-panel-copy" id="locked-panel-copy">Generate your LDD Report to unlock AI Chat for this session.</p>
-
-          <div class="locked-info-box">
-            <div class="locked-info-title">ℹ️ Why is it locked?</div>
-            <p>AI Chat uses the information from your completed questionnaire and additional user-provided information to give accurate and context-aware answers.</p>
-          </div>
-
-          <div class="locked-info-box">
-            <div class="locked-info-title">How to unlock AI Chat?</div>
-            <ol>
-              <li>Open the questionnaire and answer your project's questions.</li>
-              <li>Click <strong>Generate LDD Report</strong> at any point (in the questionnaire or topbar).</li>
-              <li>Once generated, return here to chat with AI using your report data.</li>
-            </ol>
-          </div>
-
-          <button class="app-primary-btn" id="go-to-questionnaire-btn">📄 Go to Questionnaire</button>
-
-          <div class="locked-input-row">
-            <input type="text" class="locked-input" disabled placeholder="AI Chat will be available once your report is generated.">
-            <button class="locked-send-btn" disabled>➤</button>
-          </div>
-          <div class="ai-disclaimer">AI can make mistakes. Always verify important information.</div>
-        </section>
-      </div>
-
-      <!-- ================= UNLOCKED VIEW ================= -->
-      <div class="chat-grid" id="unlocked-view" style="display:none;">
-        <aside class="chat-side-panel">
-          <div class="side-card">
-            <h3>Active Report</h3>
-            <p class="side-card-sub">Switch reports or start a new conversation.</p>
-            <select class="report-select" id="report-select-unlocked"></select>
-            <button class="app-outline-btn small" id="new-chat-report-btn">+ New Chat</button>
-          </div>
-
-          <div class="side-card">
-            <h3>Chat Context</h3>
-            <div class="context-row">
-              <div class="context-row-icon">📄</div>
-              <div>
-                <div class="context-row-title"><span id="unlocked-answered-count">0</span> / <span class="gate-total">51</span> Answers</div>
-                <div class="context-row-sub">LDD Questionnaire</div>
-              </div>
-            </div>
-            <div class="context-row">
-              <div class="context-row-icon">📝</div>
-              <div>
-                <div class="context-row-title" id="additional-qa-count">0 Additional Q&amp;A</div>
-                <div class="context-row-sub">Added</div>
-              </div>
-            </div>
-            <div class="context-row">
-              <div class="context-row-icon">💡</div>
-              <div>
-                <div class="context-row-title">Last Updated</div>
-                <div class="context-row-sub" id="last-updated-text">—</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="side-card" id="suggested-questions-card">
-            <h3>💡 Suggested Questions</h3>
-            <div class="suggested-list" id="suggested-list"></div>
-            <div class="view-more-suggestions" id="view-more-suggestions">View more suggestions</div>
-          </div>
-        </aside>
-
-        <section class="chat-main-panel">
-          <div class="messages" id="messages"></div>
-
-          <div class="input-area">
-            <textarea id="user-input" rows="1" placeholder="Ask anything about your LDD report..."></textarea>
-            <button class="send-btn" id="send-btn" aria-label="Send">
-              <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-            </button>
-          </div>
-          <div class="ai-disclaimer">AI may make mistakes. Always verify important information.</div>
-        </section>
-      </div>
-
-      <!-- ================= NO REPORT / LOADING VIEW ================= -->
-      <div class="chat-empty-state" id="no-report-view" style="display:none;">
-        <div class="locked-panel-icon">📄</div>
-        <h2>No LDD Report Yet</h2>
-        <p>Create an LDD report first, then come back here to complete its questionnaire and unlock AI Chat.</p>
-        <a class="app-primary-btn" href="reports.html">+ Create New LDD Report</a>
-      </div>
-
-      <div class="chat-loading-state" id="chat-loading-view">
-        <p>Loading your reports...</p>
-      </div>
-
+      <!-- Hidden fallbacks for existing legacy hooks -->
+      <select id="report-select-locked" style="display:none;"></select>
+      <div id="unlocked-view" style="display:none;"></div>
+      <div id="locked-view" style="display:none;"></div>
+      <div id="no-report-view" style="display:none;"></div>
+      <div id="chat-loading-view" style="display:none;"></div>
     </main>
   </div>
-</div>
-
-<!-- Report Context dropdown panel -->
-<div class="report-context-panel" id="report-context-panel">
-  <div class="report-context-panel-title">Knowledge Source</div>
-  <p>Answers in this chat are generated using this report's completed questionnaire responses, its additional Q&amp;A, and Nokia's MT / SAF / FAF reference documentation.</p>
-  <a href="reports.html" id="report-context-view-link">View full report on Reports page →</a>
 </div>
 
 <script src="js/sidebar.js"></script>

@@ -77,6 +77,32 @@
   </div>
 </div>
 
+<!-- Report Sessions / Recents Modal -->
+<div class="modal-overlay" id="conversation-summary-modal">
+  <div class="conversation-summary-modal-card recents-modal-card">
+    <div class="recents-modal-header">
+      <div>
+        <div class="summary-modal-badge" id="modal-report-badge">🌐 General Telecom Assistant</div>
+        <h2 class="recents-title">Recents</h2>
+        <div class="recents-subtitle" id="modal-summary-time">Click any chat session to open what was discussed</div>
+      </div>
+      <button class="modal-close-btn" id="modal-close-btn" title="Close">&times;</button>
+    </div>
+
+    <!-- Recents list of all separate sessions under this report -->
+    <div class="recents-sessions-list" id="modal-recents-list">
+      <!-- Session Items rendered dynamically -->
+    </div>
+
+    <div class="summary-modal-footer mini-footer">
+      <button class="modal-cancel-btn" id="modal-cancel-btn">Close</button>
+      <a class="app-primary-btn" id="modal-start-new-chat-btn" href="chatbot.html" style="text-decoration:none;">
+        <span>+ Start New Chat</span>
+      </a>
+    </div>
+  </div>
+</div>
+
 <script src="js/sidebar.js"></script>
 <script src="js/settings-store.js"></script>
 <script src="js/history.js"></script>

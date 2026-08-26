@@ -310,6 +310,19 @@
   width: 100%;
 }
 
+.report-delete-action-btn {
+  color: #dc2626 !important;
+  border-color: rgba(220, 38, 38, 0.35) !important;
+  background: transparent;
+  transition: all 0.15s ease;
+}
+
+.report-delete-action-btn:hover {
+  background: #fef2f2 !important;
+  border-color: #dc2626 !important;
+  color: #b91c1c !important;
+}
+
 /* Fixed sidebar layout - push content right */
 .app-main {
   margin-left: 260px;

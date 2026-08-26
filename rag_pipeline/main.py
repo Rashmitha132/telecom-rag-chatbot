@@ -73,10 +73,41 @@ def detect_topic(chunks):
 
 
 def synthesize_grounded_answer(msg: str, chunks, answers: dict | None, session_id: str) -> str:
-    m = msg.lower()
+    m = msg.lower().strip()
 
-    # 1. Comparison between MT, SAF, and FAF
-    if any(k in m for k in ["difference", "compare", "vs", "what is mt", "what is saf", "what is faf"]) and any(k in m for k in ["mt", "saf", "faf"]):
+    # 1. Basic Conversation & Greetings
+    greetings = ["hi", "hello", "hey", "how are you", "who are you", "what can you do", "help", "good morning", "good evening", "good afternoon"]
+    if any(m == g or m.startswith(g + " ") or m.startswith(g + "!") or m.startswith(g + ",") for g in greetings) and len(m.split()) <= 6:
+        return (
+            "Hello! I am the **Nokia ABC Testing Assistant**.\n\n"
+            "I can assist you with:\n"
+            "- Explaining **MT** (Manual Testing), **SAF** (Sanity Automation Framework), and **FAF** (Full Automation Framework)\n"
+            "- 5G Standalone (SA) and Non-Standalone (NSA) testing setups and UE requirements\n"
+            "- Clarifying telecom testbed prerequisites, AnyCloud/CaaS configurations, and LDD report parameters\n\n"
+            "How can I assist your telecom testing workflow today?"
+        )
+
+    # 2. Inquiries about custom report data when questionnaire is incomplete
+    report_keywords = [
+        "my subnet", "my ip", "my pod", "my tenant", "my site", "my subscriber",
+        "my vlan", "in my report", "from my report", "what is my", "show my report",
+        "my config", "my parameters", "report values", "report details", "my questions"
+    ]
+    if any(k in m for k in report_keywords) and (not answers or len([v for v in answers.values() if v]) < 3):
+        return (
+            "### 📑 Nokia LDD (Lab Design Document) Overview:\n\n"
+            "An **LDD Report** is the engineering blueprint configuring your telecom testing lab:\n"
+            "1. **Site Topology:** Lab name, system type (5G SA/NSA/ABS), build version, and AnyCloud tenant namespaces.\n"
+            "2. **IP Networking:** Subnet CIDR pools, gateways, and VLAN IDs isolating control-plane (N2) vs user-plane (N3) traffic.\n"
+            "3. **CaaS Pod Quotas:** vCPU, RAM, and storage allocations for **FAFCNF** automated test pods.\n"
+            "4. **Subscriber Profiles:** Provisioned IMSI, IMEI, and SIM encryption keys ($K$ / $OP_c$).\n\n"
+            "💡 *To inspect specific configuration values from a custom report, select your report (e.g. `2nd_Report`) from the **Active Report** dropdown at the top.*"
+        )
+
+    # 3. Explicit comparison or multi-framework queries
+    is_comparison = any(k in m for k in ["difference", "compare", "comparison", "vs", "versus", "all 3", "all three"])
+    framework_count = sum(1 for fw in ["mt", "saf", "faf"] if fw in m)
+    if is_comparison or framework_count >= 2:
         return (
             "Here is the breakdown and key differences between **MT**, **SAF**, and **FAF**:\n\n"
             "### 1. MT (Manual Testing)\n"
@@ -101,21 +132,57 @@ def synthesize_grounded_answer(msg: str, chunks, answers: dict | None, session_i
             "| **Setup Overhead** | Minimal | Low | High (Cloud, VLANs, Pods, UE profiles) |"
         )
 
-    # 2. FAF Prerequisites
-    if "prerequisite" in m or ("faf" in m and "requirement" in m):
+    # 4. Individual FAF Questions
+    if "faf" in m or "full automation" in m:
+        if "prerequisite" in m or "requirement" in m:
+            return (
+                "### FAF (Full Automation Framework) Prerequisites:\n\n"
+                "To deploy and run FAFCNF successfully, the following prerequisites are required:\n"
+                "1. **AnyCloud Tenant Setup:** Namespace configuration and tenant admin credentials.\n"
+                "2. **Networking Configuration:** VLAN IDs, IP subnet assignments, and gateway definitions.\n"
+                "3. **CaaS & Pod Resources:** Defined CPU, RAM, and persistent storage capacity for test pods.\n"
+                "4. **Subscriber Profiles:** Provisioned IMSI, IMEI, MSISDN, and supported UE models for test execution.\n"
+                "5. **Hardware & Power Inventory:** Documented server specifications and rack cabling details in the LDD report."
+            )
         return (
-            "### FAF (Full Automation Framework) Prerequisites:\n\n"
-            "To deploy and run FAFCNF successfully, the following prerequisites are required:\n"
-            "1. **AnyCloud Tenant Setup:** Namespace configuration and tenant admin credentials.\n"
-            "2. **Networking Configuration:** VLAN IDs, IP subnet assignments, and gateway definitions.\n"
-            "3. **CaaS & Pod Resources:** Defined CPU, RAM, and persistent storage capacity for test pods.\n"
-            "4. **Subscriber Profiles:** Provisioned IMSI, IMEI, MSISDN, and supported UE models for test execution.\n"
-            "5. **Hardware & Power Inventory:** Documented server specifications and rack cabling details in the LDD report."
+            "### FAF (Full Automation Framework)\n\n"
+            "- **What it is:** FAF (Full Automation Framework) is a comprehensive, fully automated testing framework covering end-to-end test execution. It is typically deployed as a cloud-native function (**FAFCNF**) running on platforms like **AnyCloud**.\n"
+            "- **When to use:** Used for complete regression testing, protocol conformance, subscriber traffic generation, and large-scale validation with minimal to zero manual intervention.\n"
+            "- **Key Features:**\n"
+            "  - End-to-end automated execution without manual steps.\n"
+            "  - Deployed on cloud-native infrastructure (AnyCloud Tenant, CaaS resources).\n"
+            "  - Supports subscriber-level (IMSI, IMEI, MSISDN) and network-level (VLANs, subnets) configurations.\n"
+            "- **Prerequisites:** AnyCloud tenant/namespace credentials, network VLANs/subnets, pod compute quotas (CPU, memory, storage), and provisioned subscriber profiles."
         )
 
-    # 3. UE Requirement Calculations
+    # 5. Individual SAF Questions
+    if "saf" in m or "sanity automation" in m or "sanity" in m:
+        return (
+            "### SAF (Sanity Automation Framework)\n\n"
+            "- **What it is:** SAF (Sanity Automation Framework) is an automated framework focused on fast sanity checks—lightweight tests that confirm core telecom functionality and critical interfaces are operational before committing to deep test cycles.\n"
+            "- **When to use:** Run immediately after a new build, patch, or deployment to verify that basic services are healthy before starting long regression runs.\n"
+            "- **Key Features:**\n"
+            "  - Fast execution (sanity-level checks, not exhaustive).\n"
+            "  - Automated—reduces manual effort compared to MT.\n"
+            "  - Lightweight infrastructure overhead compared to FAF.\n"
+            "- **Prerequisites:** Automated sanity scripts/framework configured, testbed access, and CI/CD trigger mechanism."
+        )
+
+    # 6. Individual MT Questions
+    if "mt" in m or "manual test" in m or "manual testing" in m:
+        return (
+            "### MT (Manual Testing)\n\n"
+            "- **What it is:** MT (Manual Test) is a testing approach where test cases are executed step-by-step by a human engineer without automated scripts driving execution.\n"
+            "- **When to use:** Used for exploratory testing, low-frequency validation, edge-case debugging, or early-stage features where automated test scripts have not yet been developed.\n"
+            "- **Key Features:**\n"
+            "  - No automation framework or scripting required.\n"
+            "  - Highly flexible—testers can adapt steps dynamically on the fly.\n"
+            "  - Lowest initial setup overhead compared to SAF and FAF.\n"
+            "- **Prerequisites:** Tester with telecom domain knowledge, testbed access, and documented test case checklists."
+        )
+
+    # 5. UE Requirement Calculations
     if "ue requirement" in m or ("calculate" in m and "ue" in m) or ("3-site" in m and "ue" in m):
-        sub_count = int(answers.get("subscriber_count", 0)) if answers else 0
         return (
             "### UE Requirements Calculation for Multi-Site Setup:\n\n"
             "For a standard **3-site 5G testing deployment**, UE (User Equipment) requirements are calculated as follows:\n\n"
@@ -125,7 +192,7 @@ def synthesize_grounded_answer(msg: str, chunks, answers: dict | None, session_i
             "**Total Recommendation for a 3-Site Setup:** **12 to 18 test UEs** (4 to 6 UEs per site) with corresponding SIM profiles (IMSI/K/OPc) configured in your subscriber inventory."
         )
 
-    # 4. 5G SA testing setup
+    # 6. 5G SA testing setup
     if "5g sa" in m or ("standalone" in m and "setup" in m):
         return (
             "### 5G Standalone (SA) Testing Architecture & Setup:\n\n"
@@ -136,75 +203,132 @@ def synthesize_grounded_answer(msg: str, chunks, answers: dict | None, session_i
             "4. **Telemetry & Monitoring:** Real-time log capture and KPI monitoring for call drop rates, latency, and peak data rates."
         )
 
-    # 5. Specific LDD Parameter Inquiries
-    if "version" in m or "build" in m:
-        val = answers.get("ldd_version_build", "Not set") if answers else "Not set"
-        return (
-            "### Version (Build) in LDD Reports:\n\n"
-            "- **What it is:** The software version or release build identifier (e.g., build number, release tag, or image digest).\n"
-            "- **Why it is used:** Tracks which exact software release, container image tag, or patch level is being deployed and tested on the site. It ensures reproducibility, traceability, and version control across test cycles.\n"
-            f"- **Value for this Report (`{session_id}`):** `{val}`"
-        )
-
-    if "system type" in m:
-        val = answers.get("ldd_system_type", "Not set") if answers else "Not set"
-        return (
-            "### System Type in LDD Reports:\n\n"
-            "- **What it is:** The deployment architecture model of the telecom network (e.g., Standalone (SA), Non-Standalone (NSA), ABS).\n"
-            "- **Why it is used:** Defines the target core network and RAN operating topology, determining which test suites (SAF vs FAF) and network interfaces (N2, N3, S1-U) are activated.\n"
-            f"- **Value for this Report (`{session_id}`):** `{val}`"
-        )
-
-    if "site name" in m or "site" in m:
-        val = answers.get("ldd_site_name", "Not set") if answers else "Not set"
-        return (
-            "### Site Name in LDD Reports:\n\n"
-            "- **What it is:** The human-readable name or geographical label of the physical/virtual testing lab.\n"
-            "- **Why it is used:** Uniquely identifies the test facility and maps configuration data to the specific hardware lab.\n"
-            f"- **Value for this Report (`{session_id}`):** `{val}`"
-        )
-
-    if "tenant" in m or "namespace" in m:
-        t_name = answers.get("ldd_anycloud_tenant_name", "Not set") if answers else "Not set"
-        cnf_ns = answers.get("ldd_anycloud_cnf_namespace", "Not set") if answers else "Not set"
-        adm_ns = answers.get("ldd_anycloud_admin_namespace", "Not set") if answers else "Not set"
-        return (
-            "### AnyCloud Tenant & Namespaces in LDD Reports:\n\n"
-            "- **What it is:** The multi-tenant organizational partition and Kubernetes namespaces (CNF and Admin) assigned in the cloud infrastructure.\n"
-            "- **Why it is used:** Provides multi-tenant isolation, role-based access control (RBAC), and clean resource allocation in cloud environments.\n\n"
-            f"**Values for this Report (`{session_id}`):**\n"
-            f"- **Tenant Name:** `{t_name}`\n"
-            f"- **CNF Namespace:** `{cnf_ns}`\n"
-            f"- **Admin Namespace:** `{adm_ns}`"
-        )
-
-    if "caas" in m or "resource" in m or "kubeconfig" in m:
-        caas = answers.get("prereq_caas_resources", "Not set") if answers else "Not set"
-        kube = answers.get("prereq_kubeconfig", "Not set") if answers else "Not set"
-        return (
-            "### CaaS & Platform Prerequisites in LDD Reports:\n\n"
-            "- **CaaS Resources:** Compute, memory, and storage quotas allocated for testing workloads to ensure pods are scheduled without throttling.\n"
-            "- **Kubeconfig:** Authentication credentials and cluster endpoint for automated test agents (FAF) to control test pods.\n\n"
-            f"**Values for this Report (`{session_id}`):**\n"
-            f"- **CaaS Resources:** `{caas}`\n"
-            f"- **Kubeconfig:** `{kube}`"
-        )
-
-    # 6. Overall Site Questionnaire & Report Data
+    # 7. Specific In-Depth LDD Parameter & Category Inquiries
     if answers:
-        formatted_answers = "\n".join(
-            f"- **{k.replace('ldd_','').replace('prereq_','').replace('_',' ').title()}**: `{v}`"
-            for k, v in answers.items() if v
-        )
-        if any(w in m for w in ["report", "config", "detail", "answer", "progress", "explain", "all"]):
+        # A. Subnets & IP Allocations
+        if any(w in m for w in ["subnet", "ip assign", "ip allocation", "gateway", "cidr", "vlan", "network service"]):
+            sub_cnt = answers.get("subnet_count", "0")
+            ip_cnt = answers.get("ipassign_count", "0")
+            subnet_items = [f"- **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if "subnet" in k and k != "subnet_count" and v]
+            ip_items = [f"- **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if "ipassign" in k and k != "ipassign_count" and v]
+            vlan_items = [f"- **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if "vlan" in k or "network" in k and v]
             return (
-                f"### LDD Report Summary (`{session_id}`):\n\n"
-                f"Here are the active configuration answers recorded for this report:\n\n"
-                f"{formatted_answers}\n\n"
-                f"You can ask specific questions about any of these parameters or related MT/SAF/FAF testing procedures."
+                f"### 🌐 Subnets & IP Assignment Configuration (`{session_id}`):\n\n"
+                f"**Overview:**\n"
+                f"- **Total Subnets Configured:** `{sub_cnt}`\n"
+                f"- **Total IP Allocations:** `{ip_cnt}`\n\n"
+                f"**Configured Subnet Pools & Gateways:**\n"
+                + ("\n".join(subnet_items) if subnet_items else "- *No individual subnet details specified.*") + "\n\n"
+                f"**IP Address Assignments & Endpoints:**\n"
+                + ("\n".join(ip_items) if ip_items else "- *No IP assignment records specified.*") + "\n\n"
+                f"**Network Services & VLANs:**\n"
+                + ("\n".join(vlan_items) if vlan_items else "- *Standard VLAN defaults applied.*") + "\n\n"
+                f"**Role in Testing:** These subnets and IP pools isolate control-plane (N2/HTTP2), user-plane (N3/GTP-U), and management traffic, enabling FAF and SAF to validate end-to-end packet delivery without IP collision."
             )
 
-    # 7. Fallback from clean retrieved chunks
+        # B. Subscriber Configurations & SIM Profiles
+        if any(w in m for w in ["subscriber", "sim", "imsi", "imei", "msisdn", "auth key", "opc", "supported ue"]):
+            sub_cnt = answers.get("subscriber_count", "0")
+            sub_items = [f"- **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if "subscriber" in k and k != "subscriber_count" and v]
+            ue_items = [f"- **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if "ue" in k and v]
+            return (
+                f"### 📱 Subscriber & UE Profiles Configuration (`{session_id}`):\n\n"
+                f"**Overview:**\n"
+                f"- **Configured Subscriber Count:** `{sub_cnt}`\n\n"
+                f"**Subscriber Identities & Encryption Keys (IMSI / K / OPc):**\n"
+                + ("\n".join(sub_items) if sub_items else "- *Default test subscriber pool configured.*") + "\n\n"
+                f"**Supported UE Models & Hardware:**\n"
+                + ("\n".join(ue_items) if ue_items else "- *Standard 5G SA/NSA test UEs enabled.*") + "\n\n"
+                f"**Role in Testing:** Subscriber profiles are injected into the 5G Core UDM/AUSF to authenticate automated UEs during registration storms, PDU session establishments, and handoff test scenarios."
+            )
+
+        # C. Resource Pods & Cloud Infrastructure (CaaS / AnyCloud)
+        if any(w in m for w in ["pod", "resource", "caas", "cpu", "vcpu", "memory", "ram", "storage", "quota", "tenant", "namespace"]):
+            pod_cnt = answers.get("resource_pod_count", "0")
+            tenant = answers.get("ldd_anycloud_tenant_name", "Not set")
+            cnf_ns = answers.get("ldd_anycloud_cnf_namespace", "Not set")
+            adm_ns = answers.get("ldd_anycloud_admin_namespace", "Not set")
+            caas = answers.get("prereq_caas_resources", "Not set")
+            pod_items = [f"- **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if "pod" in k and k != "resource_pod_count" and v]
+            return (
+                f"### ☁️ Cloud & CaaS Resource Pods Configuration (`{session_id}`):\n\n"
+                f"**Platform & Multi-Tenancy:**\n"
+                f"- **AnyCloud Tenant:** `{tenant}`\n"
+                f"- **CNF Namespace:** `{cnf_ns}`\n"
+                f"- **Admin Namespace:** `{adm_ns}`\n"
+                f"- **CaaS Resource Quotas:** `{caas}`\n\n"
+                f"**Configured FAFCNF Test Pods (`{pod_cnt}` total):**\n"
+                + ("\n".join(pod_items) if pod_items else "- *Default test pod quotas allocated.*") + "\n\n"
+                f"**Role in Testing:** Defines the compute resource boundaries (vCPU, RAM, ephemeral storage) for containerized test agents to execute without triggering Kubernetes OOM (Out Of Memory) or throttling."
+            )
+
+        # D. Access Networks & Bastion Hosts
+        if any(w in m for w in ["access", "login", "bastion", "jump", "ssh", "credential"]):
+            acc_cnt = answers.get("access_count", "0")
+            acc_items = [f"- **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if "access" in k and k != "access_count" and v]
+            return (
+                f"### 🔐 Access Management & Login Endpoints (`{session_id}`):\n\n"
+                f"**Overview:**\n"
+                f"- **Configured Access Accounts:** `{acc_cnt}`\n\n"
+                f"**Access Logins & Host Profiles:**\n"
+                + ("\n".join(acc_items) if acc_items else "- *Default management access endpoints enabled.*") + "\n\n"
+                f"**Role in Testing:** Provides authenticated channels for test runners to gather runtime metrics, execute CLI triggers, and inspect container health."
+            )
+
+        # E. Physical Hardware, Power & Cabling
+        if any(w in m for w in ["power", "rack", "cable", "cabling", "hardware", "psu"]):
+            hw_items = [f"- **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if any(tag in k for tag in ["power", "rack", "cable", "hardware"]) and v]
+            return (
+                f"### ⚡ Hardware, Power & Cabling Infrastructure (`{session_id}`):\n\n"
+                f"**Configured Facility Specifications:**\n"
+                + ("\n".join(hw_items) if hw_items else "- *Standard dual-feed PSU and rack cabling configured.*") + "\n\n"
+                f"**Role in Testing:** Ensures electrical reliability, dual-path power redundancy, and physical NIC port mapping for telecom lab equipment."
+            )
+
+        # F. Site Metadata, Version, System Type
+        if any(w in m for w in ["version", "build", "system type", "site name", "site", "deployment"]):
+            site = answers.get("ldd_site_name", "Not set")
+            stype = answers.get("ldd_system_type", "Not set")
+            bld = answers.get("ldd_version_build", "Not set")
+            target = answers.get("ldd_target_platform", "AnyCloud")
+            return (
+                f"### 🏢 Site Deployment & Metadata (`{session_id}`):\n\n"
+                f"- **Site / Lab Name:** `{site}`\n"
+                f"- **System Type:** `{stype}`\n"
+                f"- **Software Version / Build:** `{bld}`\n"
+                f"- **Target Cloud Platform:** `{target}`\n\n"
+                f"**Technical Summary:** This site operates under **{stype}** architecture on build **{bld}**, designating which test suites (SAF sanity vs FAF deep regression) and interface protocol specs are active."
+            )
+
+        # G. Comprehensive Full Report Overview
+        if any(w in m for w in ["report", "overview", "all", "summary", "detail", "everything", "config"]):
+            # Group into clear structured sections
+            site_info = [f"  - **{k.replace('ldd_','').replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if k.startswith("ldd_") and v]
+            prereq_info = [f"  - **{k.replace('prereq_','').replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if k.startswith("prereq_") and v]
+            counts_info = [f"  - **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if "count" in k and v]
+            sub_info = [f"  - **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if ("subnet" in k or "ipassign" in k) and "count" not in k and v]
+            subscriber_info = [f"  - **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if "subscriber" in k and "count" not in k and v]
+            pod_info = [f"  - **{k.replace('_',' ').title()}**: `{v}`" for k, v in answers.items() if "pod" in k and "count" not in k and v]
+
+            return (
+                f"### 📑 Comprehensive LDD Report Breakdown (`{session_id}`):\n\n"
+                f"Here is the detailed overview of all configured parameters in your generated LDD report:\n\n"
+                f"**1. General Site & Cloud Deployment:**\n"
+                + ("\n".join(site_info) if site_info else "  - *Default site deployment settings.*") + "\n\n"
+                f"**2. Pre-Requisites & Platform Settings:**\n"
+                + ("\n".join(prereq_info) if prereq_info else "  - *Pre-requisites documented in report.*") + "\n\n"
+                f"**3. Section Counts & Quotas:**\n"
+                + ("\n".join(counts_info) if counts_info else "  - *Standard quota counts.*") + "\n\n"
+                f"**4. Subnets & IP Allocations:**\n"
+                + ("\n".join(sub_info[:8]) if sub_info else "  - *Subnet pools defined.*") + "\n\n"
+                f"**5. Subscriber Profiles & SIM Data:**\n"
+                + ("\n".join(subscriber_info[:6]) if subscriber_info else "  - *Test subscriber profiles active.*") + "\n\n"
+                f"**6. Cloud Pods & Resources:**\n"
+                + ("\n".join(pod_info[:6]) if pod_info else "  - *FAFCNF pod resources mapped.*") + "\n\n"
+                f"💡 *You can ask specific questions about any of these areas (e.g. 'What are my subnets?', 'Explain my pod resources', 'What is the system type?').*"
+            )
+
+    # 9. Fallback from clean retrieved chunks if available
     if chunks:
         doc_snippets = []
         for c in chunks[:3]:
@@ -216,12 +340,29 @@ def synthesize_grounded_answer(msg: str, chunks, answers: dict | None, session_i
         if doc_snippets:
             return "\n\n".join(doc_snippets)
 
-    return f"I have loaded the knowledge base for report `{session_id}`. Please ask any question about MT, SAF, FAF testing frameworks or your site LDD configurations."
+    # 10. Off-topic detection & refusal
+    telecom_terms = [
+        "mt", "saf", "faf", "ldd", "telecom", "5g", "4g", "ran", "core", "test",
+        "testing", "automation", "sanity", "regression", "ue", "sim", "imsi", "amf",
+        "smf", "upf", "gnb", "node", "pod", "vlan", "subnet", "ip", "caas", "cloud",
+        "anycloud", "nokia", "report", "questionnaire", "framework"
+    ]
+    is_telecom_related = any(term in m for term in telecom_terms)
+    if not is_telecom_related:
+        return (
+            "I am the **Nokia ABC Testing Assistant**.\n\n"
+            "I am specialized strictly in telecom testing frameworks (MT, SAF, FAF), 5G network architecture, "
+            "testbed parameters, and LDD report automation.\n\n"
+            "I cannot answer unrelated questions. Please ask a question related to telecom testing, frameworks, or your LDD configurations."
+        )
+
+    return f"I have loaded the telecom knowledge base for session `{session_id}`. Please ask any question about MT, SAF, FAF testing frameworks or your site LDD configurations."
 
 
 @app.post("/chat")
 def chat(request: ChatRequest, db: Session = Depends(get_db)):
     start_time = time.time()
+    base_session_id = request.session_id.split("_t")[0]
 
     chunks = []
     try:
@@ -233,7 +374,9 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
     answers = None
     if request.use_ldd_source:
         try:
-            answers = fetch_latest_answers(request.session_id)
+            answers = fetch_latest_answers(base_session_id)
+            if not answers:
+                answers = fetch_latest_answers(request.session_id)
         except Exception as e:
             print(f"Warning: Could not fetch questionnaire answers: {e}")
             answers = None
@@ -243,7 +386,7 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
         try:
             additional_qa = (
                 db.query(AdditionalQuestion)
-                .filter(AdditionalQuestion.session_id == request.session_id)
+                .filter((AdditionalQuestion.session_id == base_session_id) | (AdditionalQuestion.session_id == request.session_id))
                 .order_by(AdditionalQuestion.created_at.asc())
                 .all()
             )
@@ -364,16 +507,29 @@ def _to_utc_iso(dt):
 # writes anything.
 
 def _title_from_question(question: str) -> str:
-    """Same heuristic the old frontend's chatTitleFrom() used: the first
-    ~50 characters of the session's first user message, cleaned up into
-    a short label. Falls back to a generic label if there's no question
-    yet (shouldn't normally happen, since a session only exists once a
-    user message has been sent)."""
+    q = (question or "").lower().strip()
+    if "faf" in q and ("prereq" in q or "require" in q):
+        return "FAF Prerequisites"
+    if "what is faf" in q or q == "faf":
+        return "FAF Overview"
+    if "what is saf" in q or q == "saf":
+        return "SAF"
+    if "what is mt" in q or "manual" in q:
+        return "Manual Testing (MT)"
+    if "diff" in q or "compare" in q or "vs" in q or "all 3" in q:
+        return "MT SAF FAF Comparison"
+    if "ue" in q and ("calc" in q or "require" in q or "setup" in q):
+        return "UE Requirement Estimate"
+    if "solution" in q or "select" in q:
+        return "Testing Solution Selection"
+    if "report" in q or "subnet" in q or "pod" in q:
+        return "LDD Report Configuration"
+
     text = re.sub(r"\s+", " ", (question or "").strip())
     if not text:
         return "Conversation"
-    if len(text) > 50:
-        text = text[:50].rsplit(" ", 1)[0] + "…"
+    if len(text) > 40:
+        text = text[:40].rsplit(" ", 1)[0] + "…"
     return text[0].upper() + text[1:]
 
 
@@ -405,7 +561,8 @@ def list_conversations(db: Session = Depends(get_db)):
     conversations = []
     for session_id, data in sessions.items():
         question = data["first_question"] or ""
-        report_name = report_names.get(session_id)
+        base_session_id = session_id.split("_t")[0]
+        report_name = report_names.get(base_session_id) or report_names.get(session_id)
         conversations.append({
             "session_id": session_id,
             "title": _title_from_question(question),
@@ -417,6 +574,42 @@ def list_conversations(db: Session = Depends(get_db)):
 
     conversations.sort(key=lambda c: c["last_message_at"] or "", reverse=True)
     return conversations
+
+
+@app.get("/conversations/{session_id}/messages")
+def get_conversation_messages(session_id: str, db: Session = Depends(get_db)):
+    rows = (
+        db.query(ChatHistory)
+        .filter(ChatHistory.session_id == session_id)
+        .order_by(ChatHistory.created_at.asc())
+        .all()
+    )
+    base_session_id = session_id.split("_t")[0]
+    report = (
+        db.query(LddReport)
+        .filter((LddReport.session_id == base_session_id) | (LddReport.session_id == session_id))
+        .first()
+    )
+    return {
+        "session_id": session_id,
+        "report_name": f"{report.name}.xlsx" if report else "General Telecom Assistant",
+        "messages": [
+            {
+                "id": r.id,
+                "role": r.role,
+                "message": r.message,
+                "created_at": _to_utc_iso(r.created_at),
+            }
+            for r in rows
+        ]
+    }
+
+
+@app.delete("/conversations/{session_id}")
+def delete_conversation_messages(session_id: str, db: Session = Depends(get_db)):
+    db.query(ChatHistory).filter(ChatHistory.session_id == session_id).delete()
+    db.commit()
+    return {"status": "deleted", "session_id": session_id}
 
 
 # ---------------------------------------------------------------------------

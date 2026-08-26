@@ -786,8 +786,6 @@ function renderCurrentQuestion() {
 function renderFooterButtons() {
   const prevBtn = document.getElementById('q-prev-btn');
   const saveBtn = document.getElementById('q-save-btn');
-  const unlockBadge = document.getElementById('q-unlock-badge');
-  const unlockText = document.getElementById('q-unlock-text');
 
   if (prevBtn) {
     prevBtn.disabled = currentQuestionIndex === 0;
@@ -797,20 +795,6 @@ function renderFooterButtons() {
     saveBtn.disabled = false;
     const isLast = currentQuestionIndex === flatQuestions.length - 1;
     saveBtn.textContent = isLast ? 'Save & Review →' : ' Next →';
-  }
-
-  // Update unlock badge based on gateProgress
-  if (unlockBadge && unlockText) {
-    const remainingGate = Math.max(0, gateProgress.total - gateProgress.answered);
-    if (gateProgress.complete || remainingGate === 0) {
-      unlockBadge.classList.add('unlocked');
-      unlockBadge.querySelector('.q-lock-icon').textContent = '🎉';
-      unlockText.textContent = 'AI Chat is fully unlocked!';
-    } else {
-      unlockBadge.classList.remove('unlocked');
-      unlockBadge.querySelector('.q-lock-icon').textContent = '🔒';
-      unlockText.textContent = `${remainingGate} required questions remaining to unlock Chatbot`;
-    }
   }
 }
 

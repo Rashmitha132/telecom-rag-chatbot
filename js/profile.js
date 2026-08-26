@@ -279,13 +279,9 @@ function closeSignOutModal() {
 }
 function confirmSignOut() {
   localStorage.removeItem(PROFILE_DATA_KEY);
+  localStorage.removeItem('nokia-abc-auth');
   closeSignOutModal();
-  loadProfile();
-  // Profile was just cleared back to defaults -- reflect that in the
-  // sidebar footer immediately too (falls back to "Nokia User" / "N").
-  if (window.NokiaSidebar && typeof NokiaSidebar.refreshFooter === 'function') {
-    NokiaSidebar.refreshFooter();
-  }
+  window.location.href = 'login.html';
 }
 
 function toggleChangePasswordNote() {

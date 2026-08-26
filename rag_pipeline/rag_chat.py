@@ -44,7 +44,7 @@ def load_retriever():
 def build_prompt(question, retrieved_chunks, answers=None, additional_qa=None, response_style="balanced"):
     context_parts = []
 
-    # 1. Retrieved technical documentation chunks (keep compact to ensure fast LLM responses)
+    # 1. Retrieved technical documentation chunks
     if retrieved_chunks:
         docs_text = "\n\n".join(
             f"[Source: {getattr(c, 'metadata', {}).get('file_name', 'Doc')}]\n{getattr(c, 'text', str(c))[:600]}"
@@ -54,10 +54,12 @@ def build_prompt(question, retrieved_chunks, answers=None, additional_qa=None, r
             context_parts.append(f"### Technical Documentation:\n{docs_text}")
 
     # 2. LDD Report Site Answers (when enabled)
+    has_valid_answers = False
     if answers:
-        answers_text = "\n".join(f"- {k}: {v}" for k, v in answers.items() if v)
-        if answers_text:
-            context_parts.append(f"### Site LDD Questionnaire Data:\n{answers_text}")
+        valid_pairs = [f"- {k}: {v}" for k, v in answers.items() if v]
+        if len(valid_pairs) >= 3:
+            has_valid_answers = True
+            context_parts.append(f"### Site LDD Questionnaire Data:\n" + "\n".join(valid_pairs))
 
     # 3. Additional User Q&A (when enabled)
     if additional_qa:
@@ -65,7 +67,7 @@ def build_prompt(question, retrieved_chunks, answers=None, additional_qa=None, r
         if qa_text:
             context_parts.append(f"### Additional User Q&A:\n{qa_text}")
 
-    context_text = "\n\n".join(context_parts) if context_parts else "No specific documents found."
+    context_text = "\n\n".join(context_parts) if context_parts else "No site-specific LDD questionnaire answers or documents available."
 
     style_instruction = "Provide a clear, balanced response with structured explanations."
     if response_style == "concise":
@@ -73,7 +75,12 @@ def build_prompt(question, retrieved_chunks, answers=None, additional_qa=None, r
     elif response_style == "detailed":
         style_instruction = "Provide an in-depth, thorough, and highly detailed response with complete explanations."
 
-    prompt = f"""You are a helpful assistant that explains Nokia's ABC testing frameworks (MT, SAF, FAF) and site LDD reports. Answer the question using the context below.
+    prompt = f"""You are the Nokia ABC Testing & Telecom Assistant. Follow these strict instructions:
+
+1. Basic Greetings & General Chat: Respond politely to greetings (hello, hi, who are you, what can you do). Explain that you are the specialized Nokia ABC Testing Assistant for MT, SAF, FAF testing frameworks and LDD report automation.
+2. Telecom & Testing Questions: Answer technical questions about Manual Testing (MT), Sanity Automation Framework (SAF), Full Automation Framework (FAF/FAFCNF), 5G SA/NSA testbed architectures, UE requirements, and AnyCloud/CaaS resources accurately using the provided context. If the user asks about ONE specific framework (e.g. "What is FAF?" or "What is MT?"), answer ONLY about that requested framework. Do NOT explain all three frameworks unless the user specifically asks to compare, differentiate, or asks about all 3.
+3. Report-Specific Questions: When questionnaire data exists in the context above, answer questions about the site's report thoroughly, clearly, and in detail. Reference the exact configured values (e.g. subnets, IP allocations, pod compute quotas, subscriber profiles, system type, or tenant namespaces), explain their technical engineering purpose, and describe their role in MT/SAF/FAF test execution. If no completed questionnaire data exists in the context and the user asks about custom report values, explicitly state: "To answer specific questions about your site's LDD report configuration, please complete the questionnaire first in the Questionnaire tab or generate an LDD report."
+4. Off-Topic Guardrail: If the question is completely off-track or unrelated to telecom, 5G networking, software testing, or LDD configurations (e.g., food recipes, celebrities, movies, non-telecom coding, general trivia), politely decline: "I am the Nokia ABC Testing Assistant. I specialize strictly in telecom testing frameworks (MT, SAF, FAF) and LDD report automation. I cannot answer unrelated questions. Please ask a question related to telecom testing or LDD configurations."
 
 Style instruction: {style_instruction}
 

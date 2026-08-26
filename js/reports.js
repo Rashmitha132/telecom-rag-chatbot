@@ -195,6 +195,7 @@ function renderReports() {
           <button class="app-outline-btn small" onclick="continueQuestionnaire('${sid}', '${safeName.replace(/'/g, "\\'")}')">✎ Edit Report</button>
           <button class="app-outline-btn small" onclick="previewReport('${sid}')">👁 Preview Report</button>
           <button class="app-outline-btn small" onclick="generateExcel('${sid}')">⬇ Generate Excel Report</button>
+          <button class="app-outline-btn small report-delete-action-btn" onclick="openDeleteReportModal('${sid}', '${safeName.replace(/'/g, "\\'")}')">🗑 Delete Report</button>
         </div>
       </div>`;
   }).join('');
@@ -286,18 +287,46 @@ document.addEventListener('click', () => {
   document.querySelectorAll('.report-menu.show').forEach(m => m.classList.remove('show'));
 });
 
-async function deleteReport(sessionId) {
-  if (!confirm('Delete this report? This removes it from your Reports list (the underlying answers and Excel file are kept). This cannot be undone from here.')) return;
+let pendingDeleteSessionId = null;
+
+function openDeleteReportModal(sessionId, reportName) {
+  pendingDeleteSessionId = sessionId;
+  const msg = document.getElementById('delete-report-message');
+  if (msg) {
+    const safeDisplay = reportName || 'this report';
+    msg.innerHTML = `Are you sure you want to delete <strong>${escapeHtmlR(safeDisplay)}</strong>? This will remove the report from your active workspace list.`;
+  }
+  document.getElementById('delete-report-modal')?.classList.add('show');
+}
+
+function closeDeleteReportModal() {
+  pendingDeleteSessionId = null;
+  document.getElementById('delete-report-modal')?.classList.remove('show');
+}
+
+async function confirmDeleteReportAction() {
+  if (!pendingDeleteSessionId) return;
+  const sessionId = pendingDeleteSessionId;
+  closeDeleteReportModal();
+
   try {
     const res = await fetch(`${REPORTS_API_BASE}/reports/${sessionId}`, { method: 'DELETE' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const active = NokiaSidebar.getActiveReport();
     if (active && active.sessionId === sessionId) NokiaSidebar.clearActiveReport();
+    showToast('🗑 Report deleted successfully', 'info');
     await loadReports();
-    NokiaSidebar.renderSidebar('reports');
+    if (window.NokiaSidebar && typeof window.NokiaSidebar.renderSidebar === 'function') {
+      window.NokiaSidebar.renderSidebar('reports');
+    }
   } catch (err) {
-    alert(`Could not delete report: ${err.message}`);
+    showToast(`Could not delete report: ${err.message}`, 'error');
   }
+}
+
+async function deleteReport(sessionId) {
+  const rep = allReports.find(r => r.session_id === sessionId);
+  openDeleteReportModal(sessionId, rep ? rep.name : 'this report');
 }
 
 // ---- Create report ----
